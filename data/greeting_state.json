@@ -1,0 +1,100 @@
+{
+  "test_001": {
+    "name": "Test Employee",
+    "first_seen_date": "2025-10-10",
+    "last_greeted": "2025-10-10T15:48:50.963726",
+    "greetings_today": [
+      {
+        "type": "test",
+        "text": "Test greeting",
+        "timestamp": "2025-10-10T15:43:32.362744"
+      },
+      {
+        "type": "test",
+        "text": "Test greeting",
+        "timestamp": "2025-10-10T15:48:50.963726"
+      }
+    ],
+    "total_greetings": 2,
+    "greeting_types_used": [
+      "test"
+    ]
+  },
+  "001": {
+    "name": "Shubham Kamble",
+    "first_seen_date": "2025-10-10",
+    "last_greeted": "2025-10-10T17:55:37.983187",
+    "greetings_today": [
+      {
+        "type": "welcome",
+        "text": "Hello Shubham Kamble, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
+        "timestamp": "2025-10-10T15:43:35.911969"
+      },
+      {
+        "type": "joke",
+        "text": "Shubham Kamble, let me brighten your day: What did the ocean say to the beach? Nothing, it just waved!",
+        "timestamp": "2025-10-10T15:48:56.118214"
+      },
+      {
+        "type": "motivation",
+        "text": "Shubham Kamble, let me motivate you: Little things make big days.",
+        "timestamp": "2025-10-10T15:57:20.261789"
+      },
+      {
+        "type": "quote",
+        "text": "Shubham Kamble, thought for today: Opportunities are like sunrises. If you wait too long, you miss them.",
+        "timestamp": "2025-10-10T16:08:20.035577"
+      },
+      {
+        "type": "time_based",
+        "text": "Afternoon Shubham Kambale! Keep that energy going!",
+        "timestamp": "2025-10-10T16:26:41.955443"
+      },
+      {
+        "type": "quote",
+        "text": "Shubham Kambale, thought for today: Today is a gift. That's why it's called the present!",
+        "timestamp": "2025-10-10T16:49:47.393326"
+      },
+      {
+        "type": "motivation",
+        "text": "Shubham Kambale, remember: Don't stop when you're tired. Stop when you're done.",
+        "timestamp": "2025-10-10T17:37:39.837550"
+      },
+      {
+        "type": "joke",
+        "text": "Hey Shubham Kamble, want to hear a joke? Why was the computer cold? It left its Windows open!",
+        "timestamp": "2025-10-10T17:55:37.983187"
+      }
+    ],
+    "total_greetings": 8,
+    "greeting_types_used": [
+      "welcome",
+      "joke",
+      "motivation",
+      "quote",
+      "time_based"
+    ]
+  },
+  "002": {
+    "name": "Yash Amrutkar",
+    "first_seen_date": "2025-10-10",
+    "last_greeted": "2025-10-10T15:49:02.119367",
+    "greetings_today": [
+      {
+        "type": "welcome",
+        "text": "Hello Yash Amrutkar, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
+        "timestamp": "2025-10-10T15:43:41.213237"
+      },
+      {
+        "type": "time_based",
+        "text": "Afternoon Yash Amrutkar! Hope you're having a productive day!",
+        "timestamp": "2025-10-10T15:49:02.119367"
+      }
+    ],
+    "total_greetings": 2,
+    "greeting_types_used": [
+      "welcome",
+      "time_based"
+    ]
+  }
+}

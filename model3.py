@@ -4,6 +4,7 @@ import numpy as np
 import os
 import logging
 import json
+import time
 from datetime import datetime
 from typing import Optional, List, Tuple, Dict, Any
 from pathlib import Path
@@ -30,6 +31,18 @@ except ImportError as e:
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Import emotion detection service (after logger is configured)
+try:
+    from services.emotion_detection_sentiment import emotion_detector
+    logger.info("Using sentiment-based emotion detection")
+except ImportError:
+    try:
+        from services.emotion_detection import emotion_detector
+        logger.info("Using standard emotion detection")
+    except ImportError:
+        emotion_detector = None
+        logger.warning("Emotion detection not available")
 
 class FaceRecognitionModel:
     """Face Recognition Model using FaceNet and Pinecone for vector storage"""
@@ -153,9 +166,11 @@ class FaceRecognitionModel:
                 logger.info("✅ GPU warmed up successfully")
             
             logger.info("✅ Models loaded successfully")
+            
         except Exception as e:
             logger.error(f"❌ Failed to load models: {e}")
             raise
+    
     
     def _setup_transforms(self):
         """Setup image preprocessing transforms"""
@@ -165,30 +180,46 @@ class FaceRecognitionModel:
             transforms.Normalize([0.5] * 3, [0.5] * 3)
         ])
     
-    def detect_faces(self, image: np.ndarray, confidence_threshold: float = 0.3) -> Optional[np.ndarray]:
+    def detect_faces(self, image: np.ndarray, confidence_threshold: float = 0.3, fast_mode: bool = False) -> Optional[np.ndarray]:
         """
         Detect faces using YOLO model or OpenCV fallback with improved accuracy
         
         Args:
             image: Input image as numpy array (BGR format)
             confidence_threshold: Minimum confidence for face detection (lowered for better recall)
+            fast_mode: If True, use faster settings for real-time streaming (default: False)
             
         Returns:
             Array of bounding boxes in format [x1, y1, x2, y2] or None if no faces
         """
         try:
             if self.yolo_model is not None:
-                # Use YOLO model with improved parameters for better accuracy
-                results = self.yolo_model(
-                    image, 
-                    conf=confidence_threshold,
-                    iou=0.45,  # Non-maximum suppression threshold
-                    verbose=False,
-                    imgsz=640,  # Input image size for better accuracy
-                    augment=True,  # Use test-time augmentation for better detection
-                    agnostic_nms=False,  # Class-agnostic NMS
-                    max_det=20  # Maximum detections per image
-                )
+                # Use YOLO model with optimized parameters for speed vs accuracy
+                # Fast mode for real-time streaming, slower mode for image/video processing
+                if fast_mode:
+                    # REAL-TIME MODE: Optimized for speed (for camera streaming)
+                    results = self.yolo_model(
+                        image, 
+                        conf=confidence_threshold,
+                        iou=0.45,  # Non-maximum suppression threshold
+                        verbose=False,
+                        imgsz=320,  # Smaller size for MUCH faster processing
+                        augment=False,  # Disable augmentation for speed
+                        agnostic_nms=False,
+                        max_det=10  # Fewer max detections for speed
+                    )
+                else:
+                    # HIGH ACCURACY MODE: For image/video file processing
+                    results = self.yolo_model(
+                        image, 
+                        conf=confidence_threshold,
+                        iou=0.45,  # Non-maximum suppression threshold
+                        verbose=False,
+                        imgsz=640,  # Larger size for better accuracy
+                        augment=False,  # Disabled for performance (augment is very slow)
+                        agnostic_nms=False,
+                        max_det=20  # More detections for accuracy
+                    )
                 
                 if not results or len(results) == 0:
                     return None
@@ -456,7 +487,7 @@ class FaceRecognitionModel:
                         x2 = min(w, x2 + padding)
                         y2 = min(h, y2 + padding)
                         face_crop = best_img[y1:y2, x1:x2]
-                        self.save_face_image(face_id, face_crop, name)
+                        self.save_face_image(face_id, face_crop, name, additional_metadata)
             
             logger.info(f"✅ Enrolled {name} with ID {face_id} using {len(successful_images)}/{len(image_paths)} images")
             return True
@@ -465,7 +496,7 @@ class FaceRecognitionModel:
             logger.error(f"Error enrolling face with multiple images: {e}")
             return False
     
-    def recognize_face(self, face_embedding: np.ndarray) -> Tuple[str, float]:
+    def recognize_face(self, face_embedding: np.ndarray) -> Tuple[str, float, Optional[str]]:
         """
         Recognize a face from its embedding with improved accuracy
         
@@ -473,7 +504,7 @@ class FaceRecognitionModel:
             face_embedding: Face embedding vector
             
         Returns:
-            Tuple of (recognized_name, confidence_score)
+            Tuple of (recognized_name, confidence_score, face_id)
         """
         try:
             # Query Pinecone with enhanced parameters for better accuracy
@@ -496,16 +527,49 @@ class FaceRecognitionModel:
                     # Update recognition count
                     face_id = best_match['id']
                     self.update_recognition_count(face_id)
+                    
                     logger.info(f"✅ Recognized: {name} (score: {score:.3f})")
-                    return name, score
+                    return name, score, face_id
                 else:
                     logger.debug(f"⚠️ Low confidence match: {score:.3f} < {recognition_threshold}")
             
-            return "Unknown", 0.0
+            return "Unknown", 0.0, None
             
         except Exception as e:
             logger.error(f"Error recognizing face: {e}")
-            return "Unknown", 0.0
+            return "Unknown", 0.0, None
+    
+    def detect_emotion(self, face_image: np.ndarray) -> Dict[str, Any]:
+        """
+        Detect emotion from a face image
+        
+        Args:
+            face_image: BGR face image as numpy array
+            
+        Returns:
+            Dictionary with emotion data (emotion, confidence, all_emotions)
+        """
+        if emotion_detector is None or not emotion_detector.is_available():
+            # Return default neutral emotion if detector not available
+            return {
+                'emotion': 'neutral',
+                'confidence': 0.5,
+                'all_emotions': {'neutral': 50.0},
+                'method': 'unavailable'
+            }
+        
+        try:
+            emotion_data = emotion_detector.detect_emotion(face_image)
+            logger.debug(f"Detected emotion: {emotion_data['emotion']} ({emotion_data['confidence']:.2f})")
+            return emotion_data
+        except Exception as e:
+            logger.error(f"Error detecting emotion: {e}")
+            return {
+                'emotion': 'neutral',
+                'confidence': 0.5,
+                'all_emotions': {'neutral': 50.0},
+                'method': 'error'
+            }
     
     def process_video(self, video_path: str, output_path: str = None, skip_frames: int = 5, resize_factor: float = 0.5) -> tuple:
         """
@@ -713,6 +777,7 @@ class FaceRecognitionModel:
             
             faces_detected = 0
             recognized_faces = set()
+            greeting_results = []  # Store greeting results for each recognized face
             
             # Detect faces using YOLO with improved accuracy
             boxes = self.detect_faces(img, confidence_threshold=0.3)
@@ -734,9 +799,13 @@ class FaceRecognitionModel:
                     
                     if embedding is not None:
                         faces_detected += 1
-                        name, score = self.recognize_face(embedding)
+                        name, score, face_id = self.recognize_face(embedding)
                         
-                        if name != "Unknown":
+                        # Detect emotion for the face
+                        emotion_data = self.detect_emotion(face_crop)
+                        emotion = emotion_data.get('emotion', 'neutral')
+                        
+                        if name != "Unknown" and face_id:
                             recognized_faces.add(name)
                         
                         # Draw bounding box and label with better styling
@@ -781,11 +850,16 @@ class FaceRecognitionModel:
             if recognized_faces:
                 logger.info(f"👥 Recognized faces: {', '.join(recognized_faces)}")
             
-            return output_path, {
+            # Include greeting results in the response
+            stats = {
                 'faces_detected': faces_detected,
                 'unique_people': len(recognized_faces),  # Keep for API compatibility
-                'recognized_names': list(recognized_faces)
+                'people_recognized': len(recognized_faces),
+                'recognized_names': list(recognized_faces),
+                'greetings': greeting_results  # Add greeting information
             }
+            
+            return output_path, stats
             
         except Exception as e:
             logger.error(f"Error processing image: {e}")
@@ -948,7 +1022,7 @@ class FaceRecognitionModel:
             logger.error(f"Error updating face metadata: {e}")
             return False
 
-    def save_face_image(self, face_id: str, face_image: np.ndarray, name: str = None) -> bool:
+    def save_face_image(self, face_id: str, face_image: np.ndarray, name: str = None, additional_metadata: dict = None) -> bool:
         """
         Save face image to enrolled faces directory
         
@@ -956,6 +1030,7 @@ class FaceRecognitionModel:
             face_id: Face ID
             face_image: Face image as numpy array
             name: Face name/label
+            additional_metadata: Additional metadata to save (department, position, dob, etc.)
             
         Returns:
             True if save successful, False otherwise
@@ -988,12 +1063,28 @@ class FaceRecognitionModel:
             if name:
                 metadata[face_id]["name"] = name
             
+            # Add additional metadata fields for voice assistant and database sync
+            if additional_metadata:
+                # Map field names for database compatibility
+                field_mapping = {
+                    'date_of_birth': 'dob',
+                    'joining_date': 'jod',
+                    'phone_number': 'phone',
+                    'special_notes': 'special_notes'
+                }
+                
+                for key, value in additional_metadata.items():
+                    if value:  # Only add non-empty values
+                        # Use mapped field name if exists, otherwise use original
+                        mapped_key = field_mapping.get(key, key)
+                        metadata[face_id][mapped_key] = value
+            
             metadata[face_id]["last_updated"] = datetime.now().isoformat()
             
             with open(metadata_file, 'w', encoding='utf-8') as f:
                 json.dump(metadata, f, indent=2)
             
-            logger.info(f"Saved face image for face ID: {face_id}")
+            logger.info(f"Saved face image and metadata for face ID: {face_id}")
             return True
             
         except Exception as e:

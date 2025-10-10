@@ -1,4 +1,4 @@
-# YOLO8n + DINOv3 Enhanced Face Recognition System (No FaceNet)
+# YOLO8n + DINOv3 Enhanced Face Recognition System
 # Core framework
 flask==3.0.0
 flask-cors==4.0.0
@@ -29,7 +29,27 @@ python-dateutil==2.8.2
 # Additional dependencies
 requests==2.31.0
 scikit-learn==1.4.0
+python-dotenv==1.0.1
+pytz==2024.1
 
 # Optional dependencies for enhanced functionality
 facenet-pytorch==2.5.3
 psutil==5.9.6
+
+# Emotion detection dependencies (for facial recognition)
+transformers==4.46.0  # For advanced sentiment-based emotion detection
+torch==2.1.2  # PyTorch for transformers
+torchvision==0.16.2  # Vision models
+deepface==0.0.79  # Optional fallback
+fer==22.5.1  # Optional fallback  
+tensorflow==2.15.0  # Required by DeepFace for emotion detection
+tf-keras==2.15.0  # Required by DeepFace
+
+# Voice Assistant and TTS dependencies
+google-generativeai==0.3.2  # Gemini API for advanced TTS
+google-cloud-texttospeech==2.21.1  # Google Cloud TTS (Journey/Sulafat voice)
+TTS==0.22.0  # Coqui TTS (XTTS-v2 for voice cloning)
+gTTS==2.5.0  # Google Text-to-Speech (fallback)
+pygame==2.5.2  # Audio playback
+pydub==0.25.1  # Audio processing and effects
+SpeechRecognition==3.10.1  # For future speech recognition features

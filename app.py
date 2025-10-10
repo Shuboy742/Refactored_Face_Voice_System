@@ -9,14 +9,21 @@ from datetime import datetime
 import logging
 from pathlib import Path
 import json
+import threading
+from collections import deque
+import queue
 from werkzeug.utils import secure_filename
+from werkzeug.datastructures import FileStorage
 import torch
 import cv2
 import numpy as np
 
+# Load environment variables from .env file
+from dotenv import load_dotenv
+load_dotenv()
+
 # Import the enhanced FaceNet face recognition model (YOLO8n + FaceNet - Better performance)
 from model3 import FaceRecognitionModel
-
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -34,6 +41,62 @@ app.config['STATIC_FOLDER'] = 'static'
 # Create necessary directories
 for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.config['STATIC_FOLDER']]:
     Path(folder).mkdir(exist_ok=True)
+
+# Voice Assistant and Greeting Service imports
+try:
+    from services.greeting_orchestrator import get_greeting_orchestrator
+    GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+    greeting_orchestrator = get_greeting_orchestrator(gemini_api_key=GEMINI_API_KEY)
+    logger.info("✅ Greeting Orchestrator initialized (Voice Assistant enabled)")
+except Exception as e:
+    greeting_orchestrator = None
+    logger.warning(f"⚠️ Greeting Orchestrator disabled: {e}")
+
+# Auto-sync service imports
+try:
+    from services.auto_sync_service import get_sync_service
+    # Start auto-sync service
+    auto_sync = get_sync_service(auto_start=True)
+    logger.info("✅ Auto-sync service started (metadata.json → database)")
+except Exception as e:
+    auto_sync = None
+    logger.warning(f"⚠️ Auto-sync service disabled: {e}")
+
+# Import employee management services
+try:
+    from services.employee_registration import EmployeeRegistrationManager
+    from services.sync_employees import EmployeeSyncManager
+except Exception:
+    EmployeeRegistrationManager = None
+    EmployeeSyncManager = None
+
+# Voice-related queues and tracking removed
+
+# Voice greeting function removed
+
+def _lookup_face_id_by_name(display_name: str) -> str | None:
+    """Best-effort: map a recognized display name to faceId via enrolled_faces/metadata.json"""
+    try:
+        import json
+        meta_path = Path('enrolled_faces') / 'metadata.json'
+        if not meta_path.exists():
+            return None
+        data = json.loads(meta_path.read_text())
+        # metadata format assumed: list of {"id": "001", "name": "Shubham Kambale", ...}
+        # try exact, then case-insensitive match
+        for item in data:
+            if item.get('name') == display_name:
+                return item.get('id') or item.get('faceId')
+        low = display_name.lower()
+        for item in data:
+            nm = (item.get('name') or '').lower()
+            if nm == low:
+                return item.get('id') or item.get('faceId')
+    except Exception as _e:
+        logger.debug(f"name->faceId lookup failed: {_e}")
+    return None
+
+# Voice conversation state and greeting push function removed
 
 # Initialize face recognition model
 # You need to set your Pinecone API key as an environment variable
@@ -237,6 +300,15 @@ def enroll_face():
         special_notes = request.form.get('specialNotes', '').strip()
         purpose_of_visit = request.form.get('purposeOfVisit', '').strip()
         
+        # Additional fields for employee data
+        current_project = request.form.get('currentProject', '').strip()
+        team_size = request.form.get('teamSize', '0').strip()
+        office_location = request.form.get('officeLocation', '').strip()
+        work_schedule = request.form.get('workSchedule', 'morning').strip()
+        skills = request.form.get('skills', '').strip()
+        interests = request.form.get('interests', '').strip()
+        emergency_contact = request.form.get('emergencyContact', '').strip()
+        
         if not face_name or not face_id or not person_type:
             return jsonify({'success': False, 'message': 'Face name, ID, and person type are required'}), 400
 
@@ -263,7 +335,15 @@ def enroll_face():
             'purpose_of_visit': purpose_of_visit,
             'enrollment_date': datetime.now().isoformat(),
             'image_count': len(files),
-            'image_paths': filepaths
+            'image_paths': filepaths,
+            # Additional employee data
+            'current_project': current_project,
+            'team_size': int(team_size) if team_size.isdigit() else 0,
+            'office_location': office_location,
+            'work_schedule': work_schedule,
+            'skills': skills.split(',') if skills else [],
+            'interests': interests.split(',') if interests else [],
+            'emergency_contact': emergency_contact
         }
         
         # Remove empty values from metadata
@@ -363,6 +443,14 @@ def process_media():
         # Clean up input file
         if os.path.exists(input_path):
             os.remove(input_path)
+
+        # If any recognized face IDs are available, proactively synthesize greeting for the first
+        try:
+            if synthesize_greeting_for_user and additional_info.get('recognized_names'):
+                # We only have names here; Pinecone IDs are used elsewhere (camera). Skip here.
+                pass
+        except Exception:
+            pass
 
         return jsonify({
             'success': True,
@@ -708,20 +796,57 @@ def start_camera():
     """Start real-time camera processing"""
     global camera_active, camera_cap
     
-    current_model = get_current_model()
-    if not current_model:
-        return jsonify({'success': False, 'message': 'Face recognition model not initialized'}), 500
-    
     try:
+        current_model = get_current_model()
+        if not current_model:
+            return jsonify({'success': False, 'message': 'Face recognition model not initialized. Please wait for models to load.'}), 500
+        
         if camera_active:
             return jsonify({'success': False, 'message': 'Camera is already running'}), 400
         
-        # Test camera access first
-        test_cap = cv2.VideoCapture(0)
-        if not test_cap.isOpened():
-            test_cap.release()
-            return jsonify({'success': False, 'message': 'Cannot access camera. Please check if camera is available and not being used by another application.'}), 400
-        test_cap.release()
+        # Test camera access first with platform-appropriate backends
+        import platform
+        system = platform.system()
+        logger.info(f"System detected: {system}")
+        
+        if system == 'Windows':
+            backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY]
+        elif system == 'Linux':
+            backends = [cv2.CAP_V4L2, cv2.CAP_ANY]  # V4L2 for Linux
+        elif system == 'Darwin':  # macOS
+            backends = [cv2.CAP_AVFOUNDATION, cv2.CAP_ANY]
+        else:
+            backends = [cv2.CAP_ANY]
+        
+        test_cap = None
+        camera_opened = False
+        
+        for backend in backends:
+            try:
+                logger.info(f"Trying backend: {backend}")
+                test_cap = cv2.VideoCapture(0, backend)
+                if test_cap.isOpened():
+                    logger.info(f"✅ Camera accessible with backend: {backend}")
+                    camera_opened = True
+                    test_cap.release()
+                    break
+                test_cap.release()
+            except Exception as e:
+                logger.warning(f"Backend {backend} failed: {e}")
+                if test_cap:
+                    test_cap.release()
+                continue
+        
+        if not camera_opened:
+            error_msg = 'Cannot access camera. Please check:\n'
+            error_msg += '1. Camera is connected and powered on\n'
+            error_msg += '2. Camera is not being used by another application\n'
+            error_msg += '3. Camera permissions are granted\n'
+            if system == 'Linux':
+                error_msg += '4. User is in "video" group (run: sudo usermod -a -G video $USER)\n'
+                error_msg += '5. Check camera with: ls /dev/video*'
+            logger.error(f"❌ {error_msg}")
+            return jsonify({'success': False, 'message': error_msg}), 400
         
         camera_active = True
         logger.info("✅ Camera started successfully")
@@ -733,6 +858,8 @@ def start_camera():
         })
     except Exception as e:
         logger.error(f"Camera start error: {e}")
+        import traceback
+        logger.error(traceback.format_exc())
         return jsonify({'success': False, 'message': f'Camera error: {str(e)}'}), 500
 
 @app.route('/api/camera/stop', methods=['POST'])
@@ -756,6 +883,69 @@ def stop_camera():
         logger.error(f"Camera stop error: {e}")
         return jsonify({'success': False, 'message': f'Camera stop error: {str(e)}'}), 500
 
+# Voice-related API endpoints removed (stub endpoints provided for frontend compatibility)
+
+@app.route('/api/voice-greetings/latest', methods=['GET'])
+def voice_greetings_stub():
+    """Stub endpoint - voice features disabled"""
+    return jsonify({'success': True, 'items': [], 'voice_disabled': True})
+
+@app.route('/api/live-camera/voice/status', methods=['GET'])
+def live_camera_voice_status_stub():
+    """Stub endpoint - voice features disabled"""
+    return jsonify({
+        'success': True,
+        'active_conversations': {},
+        'total_active': 0,
+        'voice_disabled': True
+    })
+
+@app.route('/api/sync/status', methods=['GET'])
+def get_sync_status():
+    """Get auto-sync service status"""
+    try:
+        if auto_sync is None:
+            return jsonify({
+                'success': False,
+                'message': 'Auto-sync service not available'
+            }), 503
+        
+        status = auto_sync.get_status()
+        return jsonify({
+            'success': True,
+            'status': status
+        })
+    except Exception as e:
+        logger.error(f"Error getting sync status: {e}")
+        return jsonify({
+            'success': False,
+            'message': str(e)
+        }), 500
+
+@app.route('/api/sync/now', methods=['POST'])
+def trigger_sync_now():
+    """Manually trigger immediate sync from metadata.json to database"""
+    try:
+        if auto_sync is None:
+            return jsonify({
+                'success': False,
+                'message': 'Auto-sync service not available'
+            }), 503
+        
+        logger.info("📝 Manual sync triggered via API")
+        result = auto_sync.sync_now()
+        
+        return jsonify({
+            'success': True,
+            'sync_result': result
+        })
+    except Exception as e:
+        logger.error(f"Error triggering manual sync: {e}")
+        return jsonify({
+            'success': False,
+            'message': str(e)
+        }), 500
+
 @app.route('/api/camera/stream')
 def camera_stream():
     """Video streaming route for camera feed"""
@@ -764,14 +954,33 @@ def camera_stream():
         
         logger.info("Starting camera stream generation...")
         
-        # Try to open camera with different backends
-        for backend in [cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY]:
-            camera_cap = cv2.VideoCapture(0, backend)
-            if camera_cap.isOpened():
-                logger.info(f"✅ Camera opened with backend: {backend}")
-                break
-            camera_cap.release()
+        # Try to open camera with platform-appropriate backends
+        import platform
+        system = platform.system()
+        
+        if system == 'Windows':
+            backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY]
+        elif system == 'Linux':
+            backends = [cv2.CAP_V4L2, cv2.CAP_ANY]  # V4L2 for Linux
+        elif system == 'Darwin':  # macOS
+            backends = [cv2.CAP_AVFOUNDATION, cv2.CAP_ANY]
         else:
+            backends = [cv2.CAP_ANY]
+        
+        camera_opened = False
+        for backend in backends:
+            try:
+                camera_cap = cv2.VideoCapture(0, backend)
+                if camera_cap.isOpened():
+                    logger.info(f"✅ Camera opened with backend: {backend}")
+                    camera_opened = True
+                    break
+                camera_cap.release()
+            except Exception as e:
+                logger.warning(f"Backend {backend} failed: {e}")
+                continue
+        
+        if not camera_opened:
             logger.error("❌ Failed to open camera with any backend")
             yield (b'--frame\r\n'
                    b'Content-Type: text/plain\r\n\r\n'
@@ -790,29 +999,50 @@ def camera_stream():
         logger.info(f"📹 Camera resolution: {actual_width}x{actual_height}")
         
         frame_count = 0
-        process_every_n_frames = 3  # Process every 3rd frame for better performance
+        process_every_n_frames = 5  # Process every 5th frame (optimized for CPU)
+        emotion_check_every_n_frames = 30  # Check emotion every 30 frames (1 per second at 30fps)
         last_faces = []  # Store last detected faces for smoother display
+        last_emotions = {}  # Cache emotions for each face_id
+        last_process_time = 0  # Track processing time for performance monitoring
         
         try:
             while camera_active:
-                success, frame = camera_cap.read()
+                # Clear buffer to prevent lag (grab latest frame)
+                buffer_size = int(camera_cap.get(cv2.CAP_PROP_BUFFERSIZE) or 1)
+                for _ in range(buffer_size):
+                    camera_cap.grab()
+                
+                success, frame = camera_cap.retrieve()
                 if not success:
                     logger.warning("Failed to read frame from camera")
                     break
                 
                 frame_count += 1
                 
-                # Process face recognition every nth frame
+                # Process face recognition every nth frame for performance
                 if frame_count % process_every_n_frames == 0 and face_model:
                     try:
-                        # Detect faces using YOLO with improved accuracy
-                        boxes = current_model.detect_faces(frame, confidence_threshold=0.3)
+                        start_time = time.time()
+                        
+                        # Resize frame for faster processing
+                        small_frame = cv2.resize(frame, (320, 240))  # Smaller for speed
+                        
+                        # Detect faces using YOLO with FAST MODE enabled for real-time streaming
+                        boxes = current_model.detect_faces(small_frame, confidence_threshold=0.3, fast_mode=True)
                         
                         if boxes is not None and len(boxes) > 0:
                             current_faces = []
                             
                             for box in boxes:
                                 x1, y1, x2, y2 = map(int, box)
+                                
+                                # Scale back to original size
+                                scale_x = actual_width / 320
+                                scale_y = actual_height / 240
+                                x1 = int(x1 * scale_x)
+                                y1 = int(y1 * scale_y)
+                                x2 = int(x2 * scale_x)
+                                y2 = int(y2 * scale_y)
                                 
                                 # Add padding
                                 h, w = frame.shape[:2]
@@ -832,38 +1062,70 @@ def camera_stream():
                                 # Get embedding and recognize
                                 embedding = current_model.get_embedding(face_crop)
                                 if embedding is not None:
-                                    # Query Pinecone for similar faces
-                                    results = current_model.index.query(
-                                        vector=embedding.tolist(),
-                                        top_k=1,
-                                        include_metadata=True
-                                    )
+                                    name, confidence, matched_face_id = current_model.recognize_face(embedding)
                                     
-                                    name = "Unknown"
-                                    confidence = 0.0
+                                    # Get emotion (less frequently for performance)
+                                    emotion = 'neutral'
+                                    emotion_confidence = 0.5
                                     
-                                    if results.matches and len(results.matches) > 0:
-                                        match = results.matches[0]
-                                        confidence = match.score
-                                        
-                                        if confidence > 0.7:  # Lower threshold for better detection
-                                            name = match.metadata.get('name', 'Unknown')
+                                    # Only detect emotion every 30 frames (once per second)
+                                    if frame_count % emotion_check_every_n_frames == 0:
+                                        try:
+                                            emotion_data = current_model.detect_emotion(face_crop)
+                                            emotion = emotion_data.get('emotion', 'neutral')
+                                            emotion_confidence = emotion_data.get('confidence', 0.5)
                                             
-                                            # Update recognition count (less frequently to avoid spam)
-                                            if frame_count % 30 == 0:  # Once every 30 frames
-                                                face_id = match.id
-                                                current_model.update_recognition_count(face_id)
-                                    
+                                            # Cache emotion for this face
+                                            if matched_face_id:
+                                                last_emotions[matched_face_id] = {
+                                                    'emotion': emotion,
+                                                    'confidence': emotion_confidence
+                                                }
+                                        except Exception as e:
+                                            logger.debug(f"Emotion detection skipped: {e}")
+                                    else:
+                                        # Use cached emotion if available
+                                        if matched_face_id and matched_face_id in last_emotions:
+                                            emotion = last_emotions[matched_face_id]['emotion']
+                                            emotion_confidence = last_emotions[matched_face_id]['confidence']
+
+                                    # Voice greeting (runs asynchronously, doesn't block)
+                                    if greeting_orchestrator and name != "Unknown" and matched_face_id:
+                                        try:
+                                            # Greet employee with voice assistant (non-blocking)
+                                            greeting_result = greeting_orchestrator.greet_employee(
+                                                employee_id=matched_face_id,
+                                                employee_name=name,
+                                                cooldown_seconds=300  # 5 minutes cooldown
+                                            )
+                                            
+                                            if greeting_result:
+                                                logger.info(f"🎤 Greeted {name}: {greeting_result['greeting_type']}")
+                                        except Exception as e:
+                                            logger.error(f"❌ Voice greeting error for {name}: {e}")
+
                                     current_faces.append({
                                         'bbox': (x1, y1, x2, y2),
                                         'name': name,
-                                        'confidence': confidence
+                                        'confidence': confidence,
+                                        'face_id': matched_face_id,
+                                        'emotion': emotion,
+                                        'emotion_confidence': emotion_confidence
                                     })
                             
                             last_faces = current_faces
                         else:
                             # Gradually fade out old detections
-                            last_faces = []
+                            if frame_count % (process_every_n_frames * 5) == 0:
+                                last_faces = []
+                        
+                        # Track processing time for performance monitoring
+                        process_time = (time.time() - start_time) * 1000  # Convert to milliseconds
+                        last_process_time = process_time
+                        
+                        # Log if processing is too slow (> 200ms)
+                        if process_time > 200:
+                            logger.warning(f"⚠️ Slow processing: {process_time:.0f}ms")
                     
                     except Exception as e:
                         logger.error(f"Face recognition error in camera stream: {e}")
@@ -874,21 +1136,30 @@ def camera_stream():
                     x1, y1, x2, y2 = face_info['bbox']
                     name = face_info['name']
                     confidence = face_info['confidence']
+                    emotion = face_info.get('emotion', 'neutral')  # ⭐ NEW: Get emotion
+                    emotion_conf = face_info.get('emotion_confidence', 0.0)  # ⭐ NEW: Get emotion confidence
                     
                     # Draw bounding box and label
                     color = (0, 255, 0) if name != "Unknown" else (0, 0, 255)
                     thickness = 3
                     cv2.rectangle(frame, (x1, y1), (x2, y2), color, thickness)
                     
-                    # Draw name and confidence
+                    # ⭐ NEW: Create label with emotion
                     if name != "Unknown":
-                        label = f"{name} ({confidence:.2f})"
+                        # Map emotion to emoji
+                        emotion_emojis = {
+                            'happy': '😊', 'sad': '😔', 'angry': '😠', 
+                            'neutral': '😐', 'surprise': '😮', 
+                            'fear': '😨', 'disgust': '😖'
+                        }
+                        emoji = emotion_emojis.get(emotion, '😐')
+                        label = f"{name} {emoji} {emotion.capitalize()} ({confidence:.2f})"
                     else:
                         label = "Unknown Face"
                     
                     # Calculate text size and background
                     font = cv2.FONT_HERSHEY_SIMPLEX
-                    font_scale = 0.7
+                    font_scale = 0.6  # Slightly smaller to fit emotion
                     font_thickness = 2
                     label_size = cv2.getTextSize(label, font, font_scale, font_thickness)[0]
                     
@@ -899,14 +1170,16 @@ def camera_stream():
                     # Draw text
                     cv2.putText(frame, label, (x1 + 5, y1 - 5), 
                               font, font_scale, (255, 255, 255), font_thickness)
-                
-                # Add status overlay
-                status_text = f"LIVE CAMERA - Frame {frame_count}"
+
+                # Add status overlay with performance info
+                status_text = f"LIVE - Frame {frame_count} (Process: 1/{process_every_n_frames})"
+                if last_process_time > 0:
+                    status_text += f" - {last_process_time:.0f}ms"
                 cv2.putText(frame, status_text, (10, 30), 
-                          cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+                          cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1)
                 
-                # Encode frame as JPEG
-                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 85]
+                # Encode frame as JPEG with optimized quality for speed
+                encode_param = [int(cv2.IMWRITE_JPEG_QUALITY), 80]  # Balanced quality/speed
                 ret, buffer = cv2.imencode('.jpg', frame, encode_param)
                 
                 if ret:
@@ -916,9 +1189,9 @@ def camera_stream():
                 else:
                     logger.warning("Failed to encode frame")
                 
-                # Control frame rate
-                import time
-                time.sleep(0.033)  # ~30 FPS
+                # No sleep needed - let it run at natural speed
+                # The frame processing already provides natural throttling
+                time.sleep(0.01)  # ~100 FPS max, but will be limited by processing
         
         except Exception as e:
             logger.error(f"Camera stream error: {e}")
@@ -1458,11 +1731,24 @@ def get_system_health():
 @app.route('/api/analytics', methods=['GET'])
 def get_analytics():
     """Get detailed analytics about processed files and faces"""
-    current_model = get_current_model()
-    if not current_model:
-        return jsonify({'success': False, 'message': 'Face recognition model not initialized'}), 500
-    
     try:
+        current_model = get_current_model()
+        if not current_model:
+            # Return basic analytics even if model not initialized
+            return jsonify({
+                'success': True,
+                'analytics': {
+                    'files_processed': 0,
+                    'total_output_size_mb': 0,
+                    'total_upload_size_mb': 0,
+                    'enrolled_faces': 0,
+                    'storage_usage': {
+                        'outputs': "0 MB",
+                        'uploads': "0 MB"
+                    }
+                }
+            })
+        
         # Get file statistics
         output_files = list(Path(app.config['OUTPUT_FOLDER']).glob('*'))
         upload_files = list(Path(app.config['UPLOAD_FOLDER']).glob('*'))
@@ -1487,10 +1773,24 @@ def get_analytics():
                 }
             }
         })
-        
     except Exception as e:
-        logger.error(f"Error getting analytics: {e}")
-        return jsonify({'success': False, 'message': f'Analytics error: {str(e)}'}), 500
+        logger.error(f"Error in analytics: {e}")
+        return jsonify({
+            'success': False,
+            'message': str(e),
+            'analytics': {
+                'files_processed': 0,
+                'total_output_size_mb': 0,
+                'total_upload_size_mb': 0,
+                'enrolled_faces': 0,
+                'storage_usage': {
+                    'outputs': "0 MB",
+                    'uploads': "0 MB"
+                }
+            }
+        })
+
+# 🚀 FEATURE 4: Batch Processing Capability
 
 # 🚀 FEATURE 4: Smart Optimization Settings
 @app.route('/api/optimize-settings', methods=['POST'])
@@ -1738,6 +2038,8 @@ def enhance_video():
         logger.error(f"Error enhancing video: {e}")
         return jsonify({'success': False, 'message': f'Enhancement error: {str(e)}'}), 500
 
+# Voice conversation endpoint removed
+
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
     """Serve uploaded files"""
@@ -1826,6 +2128,9 @@ def output_file(filename):
         response.headers['Cache-Control'] = 'no-cache'
         return response
 
+# Voice greeting and serving endpoints removed
+# Note: /outputs/voice directory is preserved for future use
+
 @app.route('/api/download/<filename>')
 def download_file(filename):
     """Download processed files"""
@@ -1860,6 +2165,618 @@ def internal_error(e):
     logger.error(f"Internal server error: {e}")
     return jsonify({'success': False, 'message': 'Internal server error'}), 500
 
+# ============================================================================
+# EMPLOYEE MANAGEMENT ENDPOINTS
+# ============================================================================
+
+@app.get('/api/employees')
+def get_all_employees():
+    """Get all employees with face recognition status"""
+    if EmployeeRegistrationManager is None:
+        return jsonify({'success': False, 'error': 'Employee management not available'}), 503
+    
+    try:
+        manager = EmployeeRegistrationManager()
+        result = manager.list_all_employees()
+        return jsonify(result)
+    except Exception as e:
+        logger.error(f"Error getting employees: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get employees'}), 500
+
+@app.post('/api/employees/register')
+def register_employee():
+    """Register or update employee information"""
+    if EmployeeRegistrationManager is None:
+        return jsonify({'success': False, 'error': 'Employee management not available'}), 503
+    
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'error': 'No data provided'}), 400
+        
+        manager = EmployeeRegistrationManager()
+        result = manager.register_employee(data)
+        
+        if result['success']:
+            return jsonify(result), 201
+        else:
+            return jsonify(result), 400
+            
+    except Exception as e:
+        logger.error(f"Error registering employee: {e}")
+        return jsonify({'success': False, 'error': 'Registration failed'}), 500
+
+@app.get('/api/employees/<employee_id>')
+def get_employee(employee_id):
+    """Get specific employee information"""
+    if EmployeeRegistrationManager is None:
+        return jsonify({'success': False, 'error': 'Employee management not available'}), 503
+    
+    try:
+        manager = EmployeeRegistrationManager()
+        employee = manager.get_employee(employee_id)
+        
+        if employee:
+            return jsonify({'success': True, 'employee': employee})
+        else:
+            return jsonify({'success': False, 'error': 'Employee not found'}), 404
+            
+    except Exception as e:
+        logger.error(f"Error getting employee {employee_id}: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get employee'}), 500
+
+@app.post('/api/employees/sync')
+def sync_face_recognition():
+    """Sync face recognition data to employee database"""
+    if EmployeeSyncManager is None:
+        return jsonify({'success': False, 'error': 'Sync service not available'}), 503
+    
+    try:
+        sync_manager = EmployeeSyncManager()
+        results = sync_manager.sync_all_employees()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Sync completed',
+            'results': results
+        })
+        
+    except Exception as e:
+        logger.error(f"Error syncing employees: {e}")
+        return jsonify({'success': False, 'error': 'Sync failed'}), 500
+
+@app.get('/api/employees/sync/status')
+def get_employee_sync_status():
+    """Get current sync status between face recognition and database"""
+    if EmployeeSyncManager is None:
+        return jsonify({'success': False, 'error': 'Sync service not available'}), 503
+    
+    try:
+        sync_manager = EmployeeSyncManager()
+        status = sync_manager.get_sync_status()
+        
+        return jsonify({
+            'success': True,
+            'status': status
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting sync status: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get status'}), 500
+
+@app.get('/api/employees/form-data')
+def get_registration_form_data():
+    """Get data for employee registration form"""
+    if EmployeeRegistrationManager is None:
+        return jsonify({'success': False, 'error': 'Employee management not available'}), 503
+    
+    try:
+        manager = EmployeeRegistrationManager()
+        form_data = manager.get_registration_form_data()
+        
+        return jsonify({
+            'success': True,
+            'form_data': form_data
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting form data: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get form data'}), 500
+
+    """Get smart conversation engine statistics (legacy)"""
+    try:
+        from services.smart_conversation_engine import conversation_engine
+        stats = conversation_engine.get_conversation_stats()
+        
+        return jsonify({
+            'success': True,
+            'stats': stats
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting conversation stats: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get conversation stats'}), 500
+
+    """Test smart conversation for a specific user"""
+    try:
+        from services.smart_conversation_engine import conversation_engine
+        
+        data = request.get_json() or {}
+        user_id = data.get('user_id', '001')
+        
+        conversation_text = conversation_engine.generate_smart_conversation(user_id)
+        
+        return jsonify({
+            'success': True,
+            'conversation': conversation_text,
+            'user_id': user_id
+        })
+        
+    except Exception as e:
+        logger.error(f"Error testing conversation: {e}")
+        return jsonify({'success': False, 'error': 'Failed to test conversation'}), 500
+
+    """Process voice input and generate intelligent response"""
+    if interactive_agent is None:
+        return jsonify({'success': False, 'error': 'Interactive voice agent not available'}), 503
+    
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        voice_text = data.get('voice_text', '').strip()
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User ID required'}), 400
+        
+        if not voice_text:
+            return jsonify({'success': False, 'error': 'Voice text required'}), 400
+        
+        # Process voice input
+        result = interactive_agent.process_voice_input(user_id, voice_text)
+        
+        if 'error' in result:
+            return jsonify({'success': False, 'error': result['error']}), 400
+        
+        # Synthesize response
+        if synthesize_interactive_greeting:
+            try:
+                # Generate unique conversation audio
+                audio_path = synthesize_interactive_greeting(f"{user_id}_conv")
+                audio_url = f"/outputs/voice/{audio_path.name}"
+                
+                return jsonify({
+                    'success': True,
+                    'response': result['response'],
+                    'audio_url': audio_url,
+                    'topic': result.get('topic', 'general'),
+                    'user': result.get('user')
+                })
+            except Exception as e:
+                logger.error(f"Error synthesizing response: {e}")
+                return jsonify({
+                    'success': True,
+                    'response': result['response'],
+                    'audio_url': None,
+                    'topic': result.get('topic', 'general'),
+                    'user': result.get('user')
+                })
+        else:
+            return jsonify({
+                'success': True,
+                'response': result['response'],
+                'audio_url': None,
+                'topic': result.get('topic', 'general'),
+                'user': result.get('user')
+            })
+        
+    except Exception as e:
+        logger.error(f"Error processing voice conversation: {e}")
+        return jsonify({'success': False, 'error': 'Failed to process conversation'}), 500
+
+    """Get voice interaction status for a user"""
+    if interactive_agent is None:
+        return jsonify({'success': False, 'error': 'Interactive voice agent not available'}), 503
+    
+    try:
+        status = interactive_agent.get_conversation_status(user_id)
+        return jsonify({
+            'success': True,
+            'status': status
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting voice status: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get status'}), 500
+
+    """Get overall voice system statistics"""
+    if interactive_agent is None:
+        return jsonify({'success': True, 'stats': {}})
+    
+    try:
+        stats = interactive_agent.get_system_stats()
+        return jsonify({
+            'success': True,
+            'stats': stats
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting system stats: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get stats'}), 500
+
+    """Start voice listening for a user"""
+    if speech_service is None:
+        return jsonify({'success': False, 'error': 'Speech recognition not available'}), 503
+    
+    try:
+        data = request.get_json() or {}
+        user_id = data.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User ID required'}), 400
+        
+        # Start listening
+        speech_service.start_listening()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Started listening for user {user_id}'
+        })
+        
+    except Exception as e:
+        logger.error(f"Error starting voice listening: {e}")
+        return jsonify({'success': False, 'error': 'Failed to start listening'}), 500
+
+    """Stop voice listening"""
+    if speech_service is None:
+        return jsonify({'success': False, 'error': 'Speech recognition not available'}), 503
+    
+    try:
+        speech_service.stop_listening()
+        return jsonify({
+            'success': True,
+            'message': 'Stopped listening'
+        })
+        
+    except Exception as e:
+        logger.error(f"Error stopping voice listening: {e}")
+        return jsonify({'success': False, 'error': 'Failed to stop listening'}), 500
+
+    """Get microphone information"""
+    if speech_service is None:
+        return jsonify({'success': False, 'error': 'Speech recognition not available'}), 503
+    
+    try:
+        info = speech_service.get_microphone_info()
+        return jsonify({
+            'success': True,
+            'microphone_info': info
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting microphone info: {e}")
+        return jsonify({'success': False, 'error': 'Failed to get microphone info'}), 500
+
+    """Get live camera voice status (simplified for one-way greetings)"""
+    # Return empty status since we're using one-way greetings, not two-way conversations
+    return jsonify({
+        'success': True,
+        'active_conversations': {},
+        'total_active': 0,
+        'mode': 'one-way-greetings'
+    })
+
+    """Generate or fetch cached voice greeting for a user and return URL"""
+    global synthesize_greeting_for_user
+    if synthesize_greeting_for_user is None:
+        # Attempt lazy import on-demand and log any import error
+        try:
+            from services.voice_agent import synthesize_greeting_for_user as _sgfu
+            synthesize_greeting_for_user = _sgfu
+        except Exception as e:
+            logger.error(f"voice-greeting import error: {e}")
+            return jsonify({'error': 'tts_unavailable'}), 503
+
+    try:
+        body = request.get_json(force=True, silent=True) or {}
+        user_id = body.get('userId') or body.get('faceId')
+        provider = (body.get('ttsProvider') or '').lower() or None
+
+        if not user_id:
+            return jsonify({'error': 'userId_required'}), 400
+
+        path = synthesize_greeting_for_user(user_id, provider)
+
+        # Build public URL under /outputs/voice/YYYY-MM-DD/...
+        # Find subpath after outputs/voice
+        try:
+            idx = path.parts.index('voice')
+            subpath = '/'.join(path.parts[idx+1:])
+        except ValueError:
+            # Fallback to relative to outputs/voice
+            subpath = path.name
+
+        # Occasion inference from filename
+        occasion = 'default'
+        filename = path.stem  # e.g., 123-birthday-hf
+        parts = filename.split('-')
+        if len(parts) >= 3:
+            occasion = parts[1]
+
+        return jsonify({
+            'url': f"/outputs/voice/{subpath}",
+            'occasion': occasion
+        })
+    except FileNotFoundError:
+        return jsonify({'error': 'user_not_found'}), 404
+    except NotImplementedError:
+        return jsonify({'error': 'tts_unavailable'}), 503
+    except Exception as e:
+        logger.error(f"voice-greeting error: {e}")
+        return jsonify({'error': 'tts_unavailable'}), 503
+
+    """Generate welcome message for newly detected face and return URL"""
+    global synthesize_welcome_message
+    if synthesize_welcome_message is None:
+        # Attempt lazy import on-demand
+        try:
+            from services.voice_agent import synthesize_welcome_message as _swm
+            synthesize_welcome_message = _swm
+        except Exception as e:
+            logger.error(f"voice-welcome import error: {e}")
+            return jsonify({'error': 'tts_unavailable'}), 503
+
+    try:
+        body = request.get_json(force=True, silent=True) or {}
+        user_id = body.get('userId') or body.get('faceId')
+        is_first_time = body.get('isFirstTime', True)
+
+        if not user_id:
+            return jsonify({'error': 'userId_required'}), 400
+
+        path = synthesize_welcome_message(user_id, is_first_time_today=is_first_time)
+
+        # Build public URL under /outputs/voice/YYYY-MM-DD/...
+        try:
+            idx = path.parts.index('voice')
+            subpath = '/'.join(path.parts[idx+1:])
+        except ValueError:
+            subpath = path.name
+
+        return jsonify({
+            'success': True,
+            'url': f"/outputs/voice/{subpath}",
+            'message_type': 'welcome'
+        })
+    except FileNotFoundError:
+        return jsonify({'error': 'user_not_found'}), 404
+    except NotImplementedError:
+        return jsonify({'error': 'tts_unavailable'}), 503
+    except Exception as e:
+        logger.error(f"voice-welcome error: {e}")
+        return jsonify({'error': 'tts_unavailable'}), 503
+
+# ==================================================================================
+# NEW: TWO-WAY CONVERSATION ENDPOINTS
+# ==================================================================================
+
+    """Start a two-way conversation with dialogue manager"""
+    if not dialogue_manager:
+        return jsonify({'error': 'dialogue_manager_not_available'}), 503
+    
+    try:
+        body = request.get_json() or {}
+        user_id = body.get('userId') or body.get('faceId')
+        emotion = body.get('emotion', 'neutral')
+        emotion_confidence = body.get('emotionConfidence', 0.5)
+        
+        if not user_id:
+            return jsonify({'error': 'userId_required'}), 400
+        
+        # Get user info
+        from services.db_users import get_user_by_id
+        user = get_user_by_id(user_id)
+        if not user:
+            return jsonify({'error': 'user_not_found'}), 404
+        
+        user_name = user.get('name', 'there')
+        
+        # Generate emotion-aware greeting
+        from services.emotion_aware_greetings import emotion_greeting_engine
+        greeting_text = emotion_greeting_engine.generate_emotion_aware_greeting(
+            name=user_name,
+            emotion=emotion,
+            confidence=emotion_confidence
+        )
+        
+        # Start dialogue
+        dialogue = dialogue_manager.start_dialogue(user_id, user_name, greeting_text)
+        
+        # Generate audio
+        from services.voice_agent import synthesize_emotion_aware_greeting
+        audio_path = synthesize_emotion_aware_greeting(user_id, emotion, emotion_confidence)
+        
+        # Build audio URL
+        try:
+            idx = audio_path.parts.index('voice')
+            subpath = '/'.join(audio_path.parts[idx+1:])
+        except ValueError:
+            subpath = audio_path.name
+        
+        return jsonify({
+            'success': True,
+            'dialogueId': user_id,
+            'userName': user_name,
+            'greetingText': greeting_text,
+            'audioUrl': f"/outputs/voice/{subpath}",
+            'state': 'greeting',
+            'emotion': emotion
+        })
+        
+    except Exception as e:
+        logger.error(f"Error starting conversation: {e}")
+        return jsonify({'error': str(e)}), 500
+
+    """Process user's spoken input and generate response"""
+    if not dialogue_manager or not nlu_engine or not voice_command_handler:
+        return jsonify({'error': 'conversation_system_not_available'}), 503
+    
+    try:
+        body = request.get_json() or {}
+        user_id = body.get('userId') or body.get('faceId')
+        user_speech = body.get('text')
+        
+        if not user_id or not user_speech:
+            return jsonify({'error': 'userId_and_text_required'}), 400
+        
+        logger.info(f"🎤 User {user_id} said: {user_speech}")
+        
+        # Check if dialogue exists, if not start one
+        if not dialogue_manager.is_dialogue_active(user_id):
+            logger.info(f"📋 Starting new dialogue for user {user_id}")
+            # Get user name from database
+            from services.db_users import get_user_by_id
+            user_data = get_user_by_id(user_id)
+            user_name = user_data.get('name', 'there') if user_data else 'there'
+            
+            # Start dialogue with a simple greeting
+            dialogue_manager.start_dialogue(user_id, user_name, "Hello! How can I help you?")
+        
+        # Analyze intent
+        nlu_result = nlu_engine.analyze_intent(user_speech)
+        logger.info(f"🧠 Intent: {nlu_result['primary_intent']} ({nlu_result['confidence']:.2f})")
+        
+        # Check for voice commands first
+        command_result = voice_command_handler.process_voice_input(user_speech, user_id)
+        
+        if command_result['success']:
+            # It's a command
+            response_text = command_result['result']
+            new_state = 'command_executed'
+            logger.info(f"⚡ Command executed: {command_result['command']}")
+        else:
+            # Regular dialogue
+            response_text, new_state = dialogue_manager.process_user_input(user_id, user_speech)
+            logger.info(f"💬 Dialogue state: {new_state}")
+        
+        # Generate audio response using Gemini Sulafat (with HF fallback)
+        logger.info(f"🎙️  Generating TTS for: '{response_text[:50]}...'")
+        from services.tts_provider import get_provider
+        provider = get_provider('gemini')  # This returns CompositeProvider with Gemini first
+        audio_bytes, content_type, ext = provider.synthesize(response_text)
+        logger.info(f"🔊 Audio generated: {len(audio_bytes)} bytes, type: {content_type}")
+        
+        # Save audio temporarily
+        import tempfile
+        temp_file = Path(tempfile.mktemp(suffix=f'.{ext}'))
+        temp_file.write_bytes(audio_bytes)
+        
+        # Move to outputs/voice
+        from config import VOICE_CACHE_DIR
+        today = datetime.now().date().isoformat()
+        day_dir = Path(VOICE_CACHE_DIR) / today
+        day_dir.mkdir(parents=True, exist_ok=True)
+        
+        import time
+        final_path = day_dir / f"{user_id}-response-{int(time.time())}.{ext}"
+        shutil.move(str(temp_file), str(final_path))
+        
+        # Build URL
+        try:
+            idx = final_path.parts.index('voice')
+            subpath = '/'.join(final_path.parts[idx+1:])
+        except ValueError:
+            subpath = final_path.name
+        
+        return jsonify({
+            'success': True,
+            'responseText': response_text,
+            'audioUrl': f"/outputs/voice/{subpath}",
+            'intent': nlu_result['primary_intent'],
+            'confidence': nlu_result['confidence'],
+            'entities': nlu_result['entities'],
+            'state': new_state,
+            'isCommandExecuted': command_result['success'],
+            'commandName': command_result.get('command') if command_result['success'] else None
+        })
+        
+    except Exception as e:
+        logger.error(f"Error processing speech: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': str(e)}), 500
+
+    """Get current conversation state for a user"""
+    if not dialogue_manager:
+        return jsonify({'error': 'dialogue_manager_not_available'}), 503
+    
+    try:
+        state = dialogue_manager.get_dialogue_state(user_id)
+        if state:
+            return jsonify({
+                'success': True,
+                'state': state
+            })
+        return jsonify({
+            'success': False,
+            'message': 'No active dialogue'
+        }), 404
+        
+    except Exception as e:
+        logger.error(f"Error getting conversation state: {e}")
+        return jsonify({'error': str(e)}), 500
+
+    """End active conversation"""
+    if not dialogue_manager:
+        return jsonify({'error': 'dialogue_manager_not_available'}), 503
+    
+    try:
+        summary = dialogue_manager.end_dialogue(user_id)
+        if summary:
+            return jsonify({
+                'success': True,
+                'summary': summary
+            })
+        return jsonify({
+            'success': False,
+            'message': 'No active dialogue to end'
+        }), 404
+        
+    except Exception as e:
+        logger.error(f"Error ending conversation: {e}")
+        return jsonify({'error': str(e)}), 500
+
+    """Execute a voice command"""
+    if not voice_command_handler:
+        return jsonify({'error': 'voice_commands_not_available'}), 503
+    
+    try:
+        body = request.get_json() or {}
+        user_id = body.get('userId') or body.get('faceId')
+        command_text = body.get('command') or body.get('text')
+        
+        if not command_text:
+            return jsonify({'error': 'command_text_required'}), 400
+        
+        result = voice_command_handler.process_voice_input(command_text, user_id)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'command': result['command'],
+                'response': result['result']
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': result['message']
+            }), 400
+            
+    except Exception as e:
+        logger.error(f"Error executing voice command: {e}")
+        return jsonify({'error': str(e)}), 500
+
+# Voice commands and conversation stats endpoints removed
+
 if __name__ == '__main__':
     print("🚀" + "="*80)
     print("🌟 ADVANCED FACE RECOGNITION SYSTEM - BEST IN CLASS 🌟")
@@ -1881,6 +2798,15 @@ if __name__ == '__main__':
     print("   - POST /api/video-enhance    : Video Enhancement")
     print("   - GET  /api/face-database    : Database Management")
     print("   - POST /api/optimize-settings: Smart Optimization")
+    print()
+    print("🎤 TWO-WAY CONVERSATION SYSTEM:")
+    print("   - POST /api/conversation/start         : Start dialogue")
+    print("   - POST /api/conversation/process-speech: Process user speech")
+    print("   - GET  /api/conversation/state/<id>   : Get dialogue state")
+    print("   - POST /api/conversation/end/<id>      : End conversation")
+    print("   - POST /api/voice/command              : Execute voice command")
+    print("   - GET  /api/voice/commands             : List commands")
+    print("   - GET  /api/conversation/stats         : Conversation stats")
     print("="*80)
     
     current_model = get_current_model()
@@ -1903,6 +2829,22 @@ if __name__ == '__main__':
     print(f"   🔧 API Access: RESTful endpoints")
     print("="*80)
     print("🎉 READY TO PROCESS! Upload images/videos and experience the BEST face recognition!")
+    print("="*80)
+    
+    # Auto-cleanup old voice cache files
+    print("\n🧹 Running voice cache cleanup...")
+    try:
+        from services.voice_cache_cleanup import auto_cleanup_on_startup
+        cleanup_stats = auto_cleanup_on_startup(retention_days=7)  # Keep files for 7 days
+        
+        if cleanup_stats['deleted_folders'] > 0:
+            print(f"✅ Cleaned up {cleanup_stats['deleted_folders']} old cache folders")
+            print(f"   Freed {cleanup_stats['space_freed_mb']} MB of disk space")
+        else:
+            print(f"✅ Voice cache is clean (keeping files from last 7 days)")
+    except Exception as e:
+        print(f"⚠️  Voice cache cleanup skipped: {e}")
+    
     print("="*80)
     
     # Run the Flask app

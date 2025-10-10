@@ -326,6 +326,123 @@
             transform: translateY(-5px);
         }
         
+        /* Voice Interface Styles */
+        .voice-status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin: 0;
+        }
+        
+        .voice-status-idle {
+            background: #f8f9fa;
+            color: #666;
+            border: 1px solid #ddd;
+        }
+        
+        .voice-status-listening {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .voice-status-processing {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .voice-status-success {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .voice-status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .voice-status-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .voice-status-ready {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .conversation-entry {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .conversation-input {
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .conversation-response {
+            color: #666;
+            font-style: italic;
+        }
+        
+        .conversation-topic {
+            font-size: 0.8em;
+            color: #007bff;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .voice-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .stat-item h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 0.9em;
+        }
+        
+        .stat-value {
+            margin: 0;
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+        }
+        
+        .status-online {
+            color: #28a745 !important;
+        }
+        
+        .status-ready {
+            color: #17a2b8 !important;
+        }
+        
         .feature-icon {
             font-size: 2.5em;
             margin-bottom: 15px;
@@ -583,6 +700,8 @@
             <button class="nav-tab" onclick="switchTab('camera')">📹 Live Camera</button>
             <button class="nav-tab" onclick="switchTab('analytics')">📊 Analytics</button>
             <button class="nav-tab" onclick="switchTab('database')">🗄️ Face Database</button>
+            <button class="nav-tab" onclick="switchTab('employees')">👥 Employee Management</button>
+            <button class="nav-tab" onclick="switchTab('voice')">🎤 Live Camera Voice</button>
             <button class="nav-tab" onclick="switchTab('features')">✨ Features</button>
         </div>
         
@@ -667,6 +786,47 @@
                         <label for="purposeOfVisit">Purpose of Visit (Optional):</label>
                         <input type="text" id="purposeOfVisit" name="purposeOfVisit" 
                                placeholder="Enter purpose of visit (optional)">
+                    </div>
+                    
+                    
+                    <div class="form-group">
+                        <label for="currentProject">Current Project:</label>
+                        <input type="text" id="currentProject" name="currentProject" placeholder="e.g., AI Development, Marketing Campaign...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="teamSize">Team Size:</label>
+                        <input type="number" id="teamSize" name="teamSize" min="1" max="100" placeholder="Number of team members">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="officeLocation">Office Location:</label>
+                        <input type="text" id="officeLocation" name="officeLocation" placeholder="e.g., Floor 3, Building A, Mumbai...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="workSchedule">Work Schedule:</label>
+                        <select id="workSchedule" name="workSchedule">
+                            <option value="morning">Morning (10 AM - 7 PM)</option>
+                            <option value="afternoon">Afternoon (12 PM - 8 PM)</option>
+                            <option value="evening">Evening (5 PM - 1 AM)</option>
+                            <option value="flexible">Flexible Hours</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="skills">Skills (comma-separated):</label>
+                        <input type="text" id="skills" name="skills" placeholder="e.g., Python, Machine Learning, Leadership...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="interests">Interests (comma-separated):</label>
+                        <input type="text" id="interests" name="interests" placeholder="e.g., Music, Sports, Technology, Travel...">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="emergencyContact">Emergency Contact:</label>
+                        <input type="tel" id="emergencyContact" name="emergencyContact" placeholder="Emergency contact number">
                     </div>
                     
                     <div class="form-group">
@@ -787,7 +947,7 @@
                 
                 <!-- Camera Controls -->
                 <div style="margin-top: 20px; text-align: center;">
-                    <button id="startCameraBtn" class="btn" onclick="startCamera()">📹 Start Camera</button>
+                    <button id="startCameraBtn" class="btn" onclick="startCamera()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin-right: 10px;">📷 Start Camera</button>
                     <button id="stopCameraBtn" class="btn btn-secondary" onclick="stopCamera()" disabled>⏹️ Stop Camera</button>
                 </div>
                 
@@ -881,6 +1041,235 @@
             </div>
         </div>
         
+        <!-- Employee Management Tab -->
+        <div id="employees" class="tab-content">
+            <div class="section">
+                <h2>👥 Employee Management</h2>
+                <p>Manage employee information and sync face recognition data</p>
+                
+                <!-- Sync Status -->
+                <div class="section" style="margin-bottom: 30px;">
+                    <h3>🔄 Sync Status</h3>
+                    <div id="syncStatus" style="padding: 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 15px;">
+                        <p>Loading sync status...</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="syncEmployees()">🔄 Sync Face Recognition Data</button>
+                    <button class="btn btn-secondary" onclick="refreshEmployeeList()">🔄 Refresh Employee List</button>
+                </div>
+                
+                <!-- Employee List -->
+                <div class="section">
+                    <h3>📋 Employee List</h3>
+                    <div id="employeeList" style="background: #f8f9fa; border-radius: 10px; padding: 20px; min-height: 200px;">
+                        <p>Loading employees...</p>
+                    </div>
+                </div>
+                
+                <!-- Add/Edit Employee Form -->
+                <div class="section">
+                    <h3>➕ Add/Edit Employee</h3>
+                    <form id="employeeForm" style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label for="employeeId">Employee ID:</label>
+                                <input type="text" id="employeeId" required placeholder="e.g., EMP001 or 001">
+                            </div>
+                            <div>
+                                <label for="employeeName">Name:</label>
+                                <input type="text" id="employeeName" required placeholder="Full Name">
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label for="employeeEmail">Email:</label>
+                                <input type="email" id="employeeEmail" placeholder="email@company.com">
+                            </div>
+                            <div>
+                                <label for="employeePhone">Phone:</label>
+                                <input type="tel" id="employeePhone" placeholder="+91-XXXXXXXXXX">
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label for="employeeDepartment">Department:</label>
+                                <select id="employeeDepartment" required>
+                                    <option value="">Select Department</option>
+                                    <option value="Engineering">Engineering</option>
+                                    <option value="HR">HR</option>
+                                    <option value="Operations">Operations</option>
+                                    <option value="Design">Design</option>
+                                    <option value="Marketing">Marketing</option>
+                                    <option value="Sales">Sales</option>
+                                    <option value="Finance">Finance</option>
+                                    <option value="General">General</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="employeePosition">Position:</label>
+                                <select id="employeePosition" required>
+                                    <option value="">Select Position</option>
+                                    <option value="Software Engineer">Software Engineer</option>
+                                    <option value="Senior Software Engineer">Senior Software Engineer</option>
+                                    <option value="Team Lead">Team Lead</option>
+                                    <option value="Manager">Manager</option>
+                                    <option value="Director">Director</option>
+                                    <option value="Designer">Designer</option>
+                                    <option value="UX Designer">UX Designer</option>
+                                    <option value="HR Manager">HR Manager</option>
+                                    <option value="Operations Lead">Operations Lead</option>
+                                    <option value="Employee">Employee</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                            <div>
+                                <label for="employeeDOB">Date of Birth:</label>
+                                <input type="date" id="employeeDOB">
+                            </div>
+                            <div>
+                                <label for="employeeJOD">Joining Date:</label>
+                                <input type="date" id="employeeJOD">
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 15px;">
+                            <label for="employeeNotes">Special Notes:</label>
+                            <textarea id="employeeNotes" rows="3" placeholder="Any special notes or information..."></textarea>
+                        </div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button type="submit" class="btn btn-success">💾 Save Employee</button>
+                            <button type="button" class="btn btn-secondary" onclick="clearEmployeeForm()">🗑️ Clear Form</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Live Camera Voice Tab -->
+        <div id="voice" class="tab-content">
+            <div class="section">
+                <h2>🎤 Live Camera Voice Conversations</h2>
+                <p>Real-time voice conversations triggered automatically when faces are detected in the live camera</p>
+                
+                <!-- Live Voice Status -->
+                <div class="section" style="margin-bottom: 30px;">
+                    <h3>📡 Live Voice Conversation Status</h3>
+                    <div id="liveVoiceStatus" style="padding: 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 15px;">
+                        <p>Loading live voice conversation status...</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="refreshLiveVoiceStatus()">🔄 Refresh Status</button>
+                </div>
+                
+                <!-- Voice Status Indicator -->
+                <div class="section" style="margin-bottom: 30px;">
+                    <h3>🎤 Voice Recognition Status</h3>
+                    <div id="voiceStatus" class="voice-status voice-status-ready" style="padding: 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 15px; font-weight: bold; text-align: center;">
+                        Voice Status: READY
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: center;">
+                        <button class="btn btn-success" onclick="startListening()" style="background: #28a745;">🎤 Start Listening</button>
+                        <button class="btn btn-danger" onclick="stopListening()" style="background: #dc3545;">⏹️ Stop Listening</button>
+                    </div>
+                </div>
+                
+                <!-- Active Conversations -->
+                <div class="section">
+                    <h3>🎙️ Active Voice Conversations</h3>
+                    <div id="activeConversations" style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd; min-height: 200px;">
+                        <p style="color: #666; text-align: center; margin: 0;">No active voice conversations. Start the live camera to begin voice interactions!</p>
+                    </div>
+                </div>
+                
+                <!-- Voice Conversation Features -->
+                <div class="section">
+                    <h3>✨ Live Camera Voice Features</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                        <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd;">
+                            <h4 style="color: #007bff; margin-bottom: 10px;">🎯 Automatic Greetings</h4>
+                            <ul style="margin: 0; padding-left: 20px; color: #666;">
+                                <li>Face detection triggers greeting</li>
+                                <li>Energetic random greetings</li>
+                                <li>Time-based energy boosts</li>
+                                <li>30-second rate limiting</li>
+                            </ul>
+                        </div>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd;">
+                            <h4 style="color: #28a745; margin-bottom: 10px;">🎤 Voice-to-Voice Chat</h4>
+                            <ul style="margin: 0; padding-left: 20px; color: #666;">
+                                <li>Real-time speech recognition</li>
+                                <li>Sequential voice playback</li>
+                                <li>Natural conversation flow</li>
+                                <li>No text input needed</li>
+                            </ul>
+                        </div>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd;">
+                            <h4 style="color: #ffc107; margin-bottom: 10px;">🧠 Smart Responses</h4>
+                            <ul style="margin: 0; padding-left: 20px; color: #666;">
+                                <li>Context-aware conversations</li>
+                                <li>Work stress relief jokes</li>
+                                <li>Motivational encouragement</li>
+                                <li>Personalized interactions</li>
+                            </ul>
+                        </div>
+                        
+                        <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd;">
+                            <h4 style="color: #dc3545; margin-bottom: 10px;">🎵 Audio Quality</h4>
+                            <ul style="margin: 0; padding-left: 20px; color: #666;">
+                                <li>High-quality TTS synthesis</li>
+                                <li>No voice merging issues</li>
+                                <li>Sequential playback</li>
+                                <li>Clear audio output</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- (Removed "How It Works" section per user request) -->
+                
+                <!-- Example Conversation -->
+                <div class="section">
+                    <h3>💬 Example Voice Conversation</h3>
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                        <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <strong style="color: #007bff;">🤖 Agent:</strong> "Hey Shubham! Ready to rock today? Morning power mode activated!"
+                        </div>
+                        <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <strong style="color: #28a745;">👤 You:</strong> "Hey Stark assistant, thanks for asking. What's up?"
+                        </div>
+                        <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                            <strong style="color: #007bff;">🤖 Agent:</strong> "I'm doing great, thanks for asking! How are you doing? What can I help you with today?"
+                        </div>
+                        <div style="background: white; padding: 15px; border-radius: 8px;">
+                            <strong style="color: #28a745;">👤 You:</strong> "Hey Stark agent, I'm getting bored, too much workload and deadlines."
+                        </div>
+                        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107; margin-top: 10px;">
+                            <strong style="color: #856404;">🤖 Agent:</strong> "Hey Shubham, I totally get that! You know what they say, work hard, play harder! Maybe we should plan a fun break after you crush these deadlines? What else would you like to know?"
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Live Status -->
+                <div class="section">
+                    <h3>📡 System Status</h3>
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                        <p style="margin: 0; color: #666;">Live Camera Voice Agent is <strong style="color: #28a745;">ACTIVE</strong> and ready for voice conversations!</p>
+                        <p style="margin: 10px 0 0 0; color: #666; font-size: 0.9em;">
+                            • <strong>Voice Quality:</strong> Sequential playback prevents voice merging<br>
+                            • <strong>Conversation Flow:</strong> Natural turn-taking between agent and employee<br>
+                            • <strong>Smart Responses:</strong> Context-aware, stress-relieving conversations<br>
+                            • <strong>Live Camera Only:</strong> Voice conversations work exclusively in the live camera section
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <!-- Features Tab -->
         <div id="features" class="tab-content">
             <div class="section">
@@ -946,6 +1335,11 @@
         
         // Global array to store selected files
         let selectedFilesArray = [];
+        
+        // Voice conversation variables
+        let isListening = false;
+        let recognition = null;
+        let currentUserId = null;
         
         // Function to display selected images dynamically
         function displaySelectedImages() {
@@ -1123,6 +1517,105 @@
             }, 5000);
         }
         
+        // Speech Recognition Functions
+        function initSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                console.warn('Speech recognition not supported');
+                return false;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = () => {
+                console.log('🎤 Speech recognition started');
+                isListening = true;
+                updateVoiceStatus('listening');
+            };
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                console.log('🎤 Recognized:', transcript);
+                processVoiceInput(transcript);
+            };
+            
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                isListening = false;
+                updateVoiceStatus('error');
+            };
+            
+            recognition.onend = () => {
+                console.log('🎤 Speech recognition ended');
+                isListening = false;
+                updateVoiceStatus('ready');
+            };
+            
+            return true;
+        }
+        
+        function startListening() {
+            if (!recognition || isListening) return;
+            
+            try {
+                recognition.start();
+            } catch (error) {
+                console.error('Failed to start speech recognition:', error);
+            }
+        }
+        
+        function stopListening() {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+        }
+        
+        async function processVoiceInput(transcript) {
+            if (!currentUserId) return;
+            
+            try {
+                const response = await fetch('/api/voice/conversation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        voice_text: transcript
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.audio_url) {
+                    // Play the agent's response
+                    const audio = new Audio(data.audio_url);
+                    audio.onended = () => {
+                        // After response finishes, start listening again
+                        setTimeout(() => {
+                            if (currentUserId) {
+                                startListening();
+                            }
+                        }, 1000);
+                    };
+                    audio.play().catch(e => console.warn('Audio play failed:', e));
+                }
+            } catch (error) {
+                console.error('Error processing voice input:', error);
+            }
+        }
+        
+        function updateVoiceStatus(status) {
+            const statusElement = document.getElementById('voiceStatus');
+            if (statusElement) {
+                statusElement.textContent = `Voice Status: ${status.toUpperCase()}`;
+                statusElement.className = `voice-status voice-status-${status}`;
+            }
+        }
+        
         // Tab switching functionality
         function switchTab(tabName) {
             // Hide all tabs
@@ -1291,6 +1784,43 @@
                 result.style.display = 'block';
                 
                 if (data.success) {
+                    // Also save employee data to database if person type is employee
+                    const personType = document.getElementById('personType').value;
+                    const employeeId = document.getElementById('employeeId').value || document.getElementById('faceId').value;
+                    
+                    if (personType === 'employee') {
+                        try {
+                            const employeeData = {
+                                employee_id: employeeId,
+                                name: document.getElementById('faceName').value,
+                                email: `${document.getElementById('faceName').value.toLowerCase().replace(' ', '.')}@company.com`,
+                                phone: document.getElementById('phoneNumber').value || null,
+                                department: document.getElementById('department').value || 'General',
+                                position: document.getElementById('position').value || 'Employee',
+                                dob: document.getElementById('dateOfBirth').value || null,
+                                jod: document.getElementById('joiningDate').value || null,
+                                special_notes: document.getElementById('specialNotes').value || `Face enrolled on ${new Date().toLocaleString()}`
+                            };
+                            
+                            const employeeResponse = await fetch('/api/employees/register', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify(employeeData)
+                            });
+                            
+                            const employeeResult = await employeeResponse.json();
+                            if (employeeResult.success) {
+                                console.log('✅ Employee data saved to database:', employeeResult.message);
+                            } else {
+                                console.warn('⚠️ Employee data save failed:', employeeResult.error);
+                            }
+                        } catch (employeeError) {
+                            console.warn('⚠️ Error saving employee data:', employeeError);
+                        }
+                    }
+                    
                     e.target.reset();
                     // Clear the image display
                     displaySelectedImages();
@@ -1550,6 +2080,41 @@
                 return;
             }
             
+            // ⭐ FORCE ENABLE AUDIO - Multiple aggressive methods
+            if (!window.__audioEnabled) {
+                // Method 1: Create AudioContext (most reliable)
+                try {
+                    if (!window.__audioContext) {
+                        window.__audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    // Resume if suspended
+                    if (window.__audioContext.state === 'suspended') {
+                        await window.__audioContext.resume();
+                    }
+                    console.log('✅ AudioContext created/resumed');
+                } catch(e) {
+                    console.log('AudioContext method failed:', e);
+                }
+                
+                // Method 2: Play ultra-short silence
+                try {
+                    const silentAudio = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+                    silentAudio.volume = 0.01;
+                    const playPromise = silentAudio.play();
+                    if (playPromise) {
+                        await playPromise;
+                    }
+                    console.log('✅ Silent audio played');
+                } catch(e) {
+                    console.log('Silent audio method failed:', e);
+                }
+                
+                // Mark as enabled
+                window.__audioEnabled = true;
+                console.log('✅ Audio ENABLED! Voice greetings will play automatically.');
+                showMessage('🔊 Audio enabled - Voice greetings active!', 'success');
+            }
+            
             try {
                 updateCameraStatus('Starting camera...', false, false);
                 showMessage('📹 Starting camera...', 'info');
@@ -1591,6 +2156,146 @@
                     
                     showMessage('✅ Camera started successfully! Face recognition is now active.', 'success');
                     
+                    // Start polling for voice greetings and run 1:1 voice flow (play → record → respond)
+                    if (!window.__voicePoller) {
+                        // One-to-one conversation state
+                        window.__currentVoiceUserId = null;
+                        window.__isConversing = false;
+                        window.__mediaStream = null;
+                        window.__mediaRecorder = null;
+
+                        async function playAndWait(url) {
+                            return new Promise((resolve) => {
+                                const audio = new Audio(url);
+                                audio.addEventListener('ended', () => {
+                                    resolve();
+                                    // Start listening for "stark" wake word after greeting
+                                    if (typeof startListeningForWakeWord === 'function') {
+                                        setTimeout(() => {
+                                            console.log('👂 Say "STARK" to talk to me!');
+                                            startListeningForWakeWord();
+                                        }, 1000);
+                                    }
+                                }, { once: true });
+                                audio.addEventListener('error', resolve, { once: true });
+                                audio.play().catch(() => resolve());
+                            });
+                        }
+
+                        async function ensureMic() {
+                            if (window.__mediaStream) return window.__mediaStream;
+                            try {
+                                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                                window.__mediaStream = stream;
+                                return stream;
+                            } catch (err) {
+                                console.warn('Mic permission needed', err);
+                                return null;
+                            }
+                        }
+
+                        async function recordForSeconds(seconds = 6) {
+                            const stream = await ensureMic();
+                            if (!stream) return null;
+                            const chunks = [];
+                            return new Promise((resolve) => {
+                                const rec = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+                                window.__mediaRecorder = rec;
+                                rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+                                rec.onstop = () => {
+                                    const blob = new Blob(chunks, { type: 'audio/webm' });
+                                    resolve(blob);
+                                };
+                                rec.start();
+                                setTimeout(() => {
+                                    try { rec.stop(); } catch (e) {}
+                                }, Math.max(1000, seconds * 1000));
+                            });
+                        }
+
+                        async function sendUtterance(userId, blob) {
+                            try {
+                                const fd = new FormData();
+                                fd.append('user_id', userId);
+                                fd.append('audio', blob, 'utterance.webm');
+                                const res = await fetch('/api/voice/conversation/audio', { method: 'POST', body: fd });
+                                if (!res.ok) return null;
+                                return await res.json();
+                            } catch { return null; }
+                        }
+
+                        async function handleGreetingItem(item) {
+                            const userId = String(item.faceId || '');
+                            const audioUrl = item.url;
+                            if (!audioUrl || !userId) return;
+
+                            // Set current user for wake word listener
+                            window.currentUserId = userId;
+
+                            // ⭐ FORCE PLAY GREETING - Multiple methods for maximum reliability
+                            console.log('🔊 Playing greeting:', audioUrl);
+                            
+                            try {
+                                // Ensure AudioContext is active
+                                if (window.__audioContext && window.__audioContext.state === 'suspended') {
+                                    await window.__audioContext.resume();
+                                }
+                                
+                                // Create and play audio
+                                const audio = new Audio(audioUrl);
+                                audio.volume = 1.0; // Full volume
+                                
+                                // Play immediately and wait for completion
+                                await new Promise((resolve) => {
+                                    audio.onended = () => {
+                                        console.log('✅ Greeting finished:', audioUrl.split('/').pop());
+                                        resolve();
+                                    };
+                                    audio.onerror = (e) => {
+                                        console.error('❌ Audio error:', e);
+                                        resolve();
+                                    };
+                                    
+                                    // Attempt to play
+                                    const playAttempt = audio.play();
+                                    if (playAttempt) {
+                                        playAttempt.then(() => {
+                                            console.log('▶️ Audio playing successfully');
+                                        }).catch(e => {
+                                            console.error('❌ Play blocked:', e.message);
+                                            // Last resort: Force enable and retry
+                                            if (window.__audioContext) {
+                                                window.__audioContext.resume().then(() => {
+                                                    audio.play().catch(err => console.error('Retry failed:', err));
+                                                });
+                                            }
+                                            resolve();
+                                        });
+                                    }
+                                });
+                            } catch(e) {
+                                console.error('Error in greeting playback:', e);
+                            }
+
+                            // Greeting complete - ready for wake word
+                            console.log('👂 Ready for wake word "STARK"');
+                        }
+
+                        window.__voicePoller = setInterval(async () => {
+                            try {
+                                const res = await fetch('/api/voice-greetings/latest');
+                                if (!res.ok) return;
+                                const data = await res.json();
+                                if (data && data.items && data.items.length) {
+                                    // process items sequentially
+                                    for (const item of data.items) {
+                                        await handleGreetingItem(item);
+                                    }
+                                }
+                            } catch {}
+                        }, 1500);
+                    }
+
                     // Update results area
                     document.getElementById('cameraResults').innerHTML = `
                         <div style="background: #e8f5e8; padding: 15px; border-radius: 10px; margin-top: 20px;">
@@ -1673,6 +2378,16 @@
                     
                     // Clear results
                     document.getElementById('cameraResults').innerHTML = '';
+
+                    // Stop polling for greetings and speech recognition
+                    if (window.__voicePoller) {
+                        clearInterval(window.__voicePoller);
+                        window.__voicePoller = null;
+                    }
+                    
+                    // Stop speech recognition
+                    stopListening();
+                    currentUserId = null;
                     
                     showMessage('✅ Camera stopped successfully', 'success');
                 } else {
@@ -1959,6 +2674,414 @@
         
         // Auto-refresh health status
         setInterval(checkHealth, 30000);
+        
+        // ============================================================================
+        // EMPLOYEE MANAGEMENT FUNCTIONS
+        // ============================================================================
+        
+        async function syncEmployees() {
+            try {
+                const response = await fetch('/api/employees/sync', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert(`✅ Sync completed!\nAdded: ${data.results.added}\nUpdated: ${data.results.updated}\nErrors: ${data.results.errors}`);
+                    refreshEmployeeList();
+                    updateSyncStatus();
+                } else {
+                    alert('❌ Sync failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Sync error: ' + error.message);
+            }
+        }
+        
+        async function refreshEmployeeList() {
+            try {
+                const response = await fetch('/api/employees');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const container = document.getElementById('employeeList');
+                    if (data.employees.length > 0) {
+                        container.innerHTML = `
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
+                                ${data.employees.map(emp => `
+                                    <div style="background: white; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
+                                        <h4 style="margin: 0 0 10px 0; color: #333;">${emp.name}</h4>
+                                        <p style="margin: 5px 0; color: #666;"><strong>ID:</strong> ${emp.employee_id}</p>
+                                        <p style="margin: 5px 0; color: #666;"><strong>Dept:</strong> ${emp.department}</p>
+                                        <p style="margin: 5px 0; color: #666;"><strong>Position:</strong> ${emp.position}</p>
+                                        ${emp.dob ? `<p style="margin: 5px 0; color: #666;"><strong>DOB:</strong> ${emp.dob}</p>` : ''}
+                                        ${emp.jod ? `<p style="margin: 5px 0; color: #666;"><strong>Join Date:</strong> ${emp.jod}</p>` : ''}
+                                        <div style="margin-top: 10px; padding: 8px; background: #f8f9fa; border-radius: 4px;">
+                                            <small><strong>Face Recognition:</strong> ${emp.face_recognition.enrolled ? '✅ Enrolled' : '❌ Not Enrolled'}</small><br>
+                                            ${emp.face_recognition.enrolled ? `<small>Recognized: ${emp.face_recognition.times_recognized} times</small>` : ''}
+                                        </div>
+                                        <button onclick="editEmployee('${emp.employee_id}')" style="margin-top: 10px; padding: 5px 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Edit</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    } else {
+                        container.innerHTML = '<p style="text-align: center; color: #666;">No employees found</p>';
+                    }
+                } else {
+                    document.getElementById('employeeList').innerHTML = '<p style="color: red;">Error loading employees</p>';
+                }
+            } catch (error) {
+                document.getElementById('employeeList').innerHTML = '<p style="color: red;">Error: ' + error.message + '</p>';
+            }
+        }
+        
+        async function updateSyncStatus() {
+            try {
+                const response = await fetch('/api/employees/sync/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const status = data.status;
+                    document.getElementById('syncStatus').innerHTML = `
+                        <p><strong>Face Recognition Records:</strong> ${status.face_recognition_count}</p>
+                        <p><strong>Database Records:</strong> ${status.database_count}</p>
+                        <p><strong>Missing in Database:</strong> ${status.missing_in_db.length > 0 ? status.missing_in_db.join(', ') : 'None'}</p>
+                        <p><strong>Synced:</strong> ${status.synced.length}</p>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('syncStatus').innerHTML = '<p style="color: red;">Error loading sync status</p>';
+            }
+        }
+        
+        async function editEmployee(employeeId) {
+            try {
+                const response = await fetch(`/api/employees/${employeeId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const emp = data.employee;
+                    document.getElementById('employeeId').value = emp.employee_id;
+                    document.getElementById('employeeName').value = emp.name;
+                    document.getElementById('employeeEmail').value = emp.email || '';
+                    document.getElementById('employeePhone').value = emp.phone || '';
+                    document.getElementById('employeeDepartment').value = emp.department || '';
+                    document.getElementById('employeePosition').value = emp.position || '';
+                    document.getElementById('employeeDOB').value = emp.dob || '';
+                    document.getElementById('employeeJOD').value = emp.jod || '';
+                    document.getElementById('employeeNotes').value = emp.special_notes || '';
+                    
+                    // Switch to employee management tab
+                    switchTab('employees');
+                    
+                    // Scroll to form
+                    document.getElementById('employeeForm').scrollIntoView({ behavior: 'smooth' });
+                }
+            } catch (error) {
+                alert('Error loading employee data: ' + error.message);
+            }
+        }
+        
+        function clearEmployeeForm() {
+            document.getElementById('employeeForm').reset();
+        }
+        
+        // Smart Conversation Management Functions
+        async function refreshConversationStats() {
+            try {
+                const response = await fetch('/api/conversation/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const stats = data.stats;
+                    const statsHtml = `
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                <h4 style="margin: 0; color: #007bff;">👥 Users Interacted</h4>
+                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #007bff;">${stats.total_users_interacted}</p>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                <h4 style="margin: 0; color: #28a745;">💬 Total Conversations</h4>
+                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #28a745;">${stats.total_conversations}</p>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                <h4 style="margin: 0; color: #ffc107;">🔥 Active (Last Hour)</h4>
+                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #ffc107;">${stats.active_conversations}</p>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('conversationStats').innerHTML = statsHtml;
+                } else {
+                    document.getElementById('conversationStats').innerHTML = '<p style="color: red;">Failed to load conversation statistics</p>';
+                }
+            } catch (error) {
+                console.error('Error refreshing conversation stats:', error);
+                document.getElementById('conversationStats').innerHTML = '<p style="color: red;">Error loading conversation statistics</p>';
+            }
+        }
+        
+        async function testConversation() {
+            const userId = document.getElementById('testUserId').value;
+            const resultsDiv = document.getElementById('testResults');
+            
+            resultsDiv.innerHTML = '<p style="color: #666;">🎤 Generating smart conversation...</p>';
+            
+            try {
+                const response = await fetch('/api/conversation/test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const conversation = data.conversation;
+                    resultsDiv.innerHTML = `
+                        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                            <h4 style="margin: 0 0 10px 0; color: #007bff;">🤖 Generated Conversation:</h4>
+                            <p style="margin: 0; font-style: italic; font-size: 1.1em; color: #333;">"${conversation}"</p>
+                        </div>
+                        <div style="background: #e8f5e8; padding: 10px; border-radius: 8px; border-left: 4px solid #28a745;">
+                            <p style="margin: 0; color: #155724;"><strong>✅ Success!</strong> Smart conversation generated for User ${userId}</p>
+                        </div>
+                    `;
+                    
+                    // Also test voice synthesis
+                    try {
+                        const voiceResponse = await fetch('/api/voice-greeting', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ userId: userId, ttsProvider: 'hf' })
+                        });
+                        
+                        const voiceData = await voiceResponse.json();
+                        if (voiceData.success) {
+                            resultsDiv.innerHTML += `
+                                <div style="background: #fff3cd; padding: 10px; border-radius: 8px; border-left: 4px solid #ffc107; margin-top: 10px;">
+                                    <p style="margin: 0; color: #856404;"><strong>🎵 Voice Synthesis:</strong> Audio generated and cached successfully!</p>
+                                </div>
+                            `;
+                        }
+                    } catch (voiceError) {
+                        console.warn('Voice synthesis test failed:', voiceError);
+                    }
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+                            <p style="margin: 0; color: #721c24;"><strong>❌ Error:</strong> ${data.error}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error testing conversation:', error);
+                resultsDiv.innerHTML = `
+                    <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+                        <p style="margin: 0; color: #721c24;"><strong>❌ Error:</strong> Failed to test conversation</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Employee form submission
+        document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                employee_id: document.getElementById('employeeId').value,
+                name: document.getElementById('employeeName').value,
+                email: document.getElementById('employeeEmail').value,
+                phone: document.getElementById('employeePhone').value,
+                department: document.getElementById('employeeDepartment').value,
+                position: document.getElementById('employeePosition').value,
+                dob: document.getElementById('employeeDOB').value,
+                jod: document.getElementById('employeeJOD').value,
+                special_notes: document.getElementById('employeeNotes').value
+            };
+            
+            try {
+                const response = await fetch('/api/employees/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('✅ Employee saved successfully!');
+                    clearEmployeeForm();
+                    refreshEmployeeList();
+                    updateSyncStatus();
+                } else {
+                    alert('❌ Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        });
+        
+        // Load employee data when employee management tab is opened
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active class from all nav tabs
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab content
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked nav tab
+            event.target.classList.add('active');
+            
+            // Load employee data if switching to employees tab
+            if (tabName === 'employees') {
+                refreshEmployeeList();
+                updateSyncStatus();
+            }
+            
+            // Load live voice status if switching to voice tab
+            if (tabName === 'voice') {
+                refreshLiveVoiceStatus();
+            }
+        }
+        
+        // Live Camera Voice Management Functions
+        async function refreshLiveVoiceStatus() {
+            try {
+                const response = await fetch('/api/live-camera/voice/status');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const conversations = data.active_conversations;
+                    const totalActive = data.total_active;
+                    
+                    // Update live voice status
+                    const statusDiv = document.getElementById('liveVoiceStatus');
+                    if (statusDiv) {
+                        const statusHtml = `
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                                <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                    <h4 style="margin: 0; color: #007bff;">🎤 Active Conversations</h4>
+                                    <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #007bff;">${totalActive}</p>
+                                </div>
+                                <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                    <h4 style="margin: 0; color: #28a745;">🎧 Listening Status</h4>
+                                    <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #28a745;">${totalActive > 0 ? 'ON' : 'READY'}</p>
+                                </div>
+                                <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
+                                    <h4 style="margin: 0; color: #ffc107;">📡 System Status</h4>
+                                    <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #ffc107;">LIVE</p>
+                                </div>
+                            </div>
+                        `;
+                        statusDiv.innerHTML = statusHtml;
+                    }
+                    
+                    // Update active conversations
+                    const conversationsDiv = document.getElementById('activeConversations');
+                    if (conversationsDiv) {
+                        if (totalActive === 0) {
+                            conversationsDiv.innerHTML = '<p style="color: #666; text-align: center; margin: 0;">No active voice conversations. Start the live camera to begin voice interactions!</p>';
+                        } else {
+                            let conversationsHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px;">';
+                            
+                            for (const [userId, conv] of Object.entries(conversations)) {
+                                const statusColor = conv.is_listening ? '#28a745' : '#ffc107';
+                                const statusText = conv.is_listening ? 'Listening' : 'Speaking';
+                                const conversationCount = conv.conversation_count || 0;
+                                
+                                conversationsHtml += `
+                                    <div style="background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd; border-left: 4px solid ${statusColor};">
+                                        <h4 style="margin: 0 0 10px 0; color: #333;">${conv.user_name} (${userId})</h4>
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                            <span style="color: ${statusColor}; font-weight: bold;">🎧 ${statusText}</span>
+                                            <span style="color: #666; font-size: 0.9em;">${conversationCount} exchanges</span>
+                                        </div>
+                                        <div style="background: #f8f9fa; padding: 10px; border-radius: 6px; margin-bottom: 10px;">
+                                            <p style="margin: 0; color: #666; font-size: 0.9em;">
+                                                <strong>Started:</strong> ${new Date(conv.started_at * 1000).toLocaleTimeString()}<br>
+                                                <strong>Last Interaction:</strong> ${new Date(conv.last_interaction * 1000).toLocaleTimeString()}
+                                            </p>
+                                        </div>
+                                        <button class="btn btn-danger" onclick="endConversation('${userId}')" style="width: 100%;">End Conversation</button>
+                                    </div>
+                                `;
+                            }
+                            
+                            conversationsHtml += '</div>';
+                            conversationsDiv.innerHTML = conversationsHtml;
+                        }
+                    }
+                } else {
+                    document.getElementById('liveVoiceStatus').innerHTML = '<p style="color: red;">Failed to load live voice status</p>';
+                }
+            } catch (error) {
+                console.error('Error refreshing live voice status:', error);
+                document.getElementById('liveVoiceStatus').innerHTML = '<p style="color: red;">Error loading live voice status</p>';
+            }
+        }
+        
+        async function endConversation(userId) {
+            try {
+                const response = await fetch('/api/live-camera/voice/end-conversation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Refresh the status
+                    refreshLiveVoiceStatus();
+                    console.log(`Conversation ended for user ${userId}`);
+                } else {
+                    console.error('Failed to end conversation:', data.error);
+                }
+            } catch (error) {
+                console.error('Error ending conversation:', error);
+            }
+        }
+        
+        // Auto-refresh live voice status every 5 seconds when on voice tab
+        setInterval(() => {
+            if (document.getElementById('voice') && document.getElementById('voice').style.display !== 'none') {
+                refreshLiveVoiceStatus();
+            }
+        }, 5000);
+        
+        // ⭐ AUDIO AUTOPLAY ENABLER - Backup method (primary is in startCamera)
+        // This is only a fallback if user interacts before clicking Start Camera
+        const enableAudio = async () => {
+            if (window.__audioEnabled) return;
+            
+            try {
+                const silentAudio = new Audio();
+                silentAudio.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAADhAC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7v////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//MUZAAAAAGkAAAAAAAAA0gAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+                silentAudio.volume = 0;
+                await silentAudio.play();
+                window.__audioEnabled = true;
+                console.log('✅ Audio enabled (fallback method)');
+            } catch(e) { }
+        };
+        
+        // Backup: Enable on any click (but startCamera will enable it first)
+        document.addEventListener('click', enableAudio, { once: true });
+        
+        console.log('🎤 Voice greeting system ready - Click "Start Camera" to begin');
     </script>
 </body>
 </html>
