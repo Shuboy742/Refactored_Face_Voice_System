@@ -2056,6 +2056,65 @@
         
         // Camera functionality
         let cameraActive = false;
+        let greetingPollInterval = null;
+        let lastGreetingTimestamp = null;
+        
+        // Function to poll and auto-play voice greetings
+        function startGreetingPolling() {
+            // Clear any existing interval
+            if (greetingPollInterval) {
+                clearInterval(greetingPollInterval);
+            }
+            
+            console.log('🎤 Starting greeting polling...');
+            
+            // Poll every 2 seconds for new greetings
+            greetingPollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/api/voice-greetings/latest');
+                    const data = await response.json();
+                    
+                    if (data.success && data.items && data.items.length > 0) {
+                        const latestGreeting = data.items[0];
+                        
+                        // Check if this is a new greeting (different timestamp)
+                        if (latestGreeting.timestamp !== lastGreetingTimestamp) {
+                            lastGreetingTimestamp = latestGreeting.timestamp;
+                            
+                            console.log(`🔊 New greeting detected for employee ${latestGreeting.employee_id}`);
+                            console.log(`   Audio URL: ${latestGreeting.audio_url}`);
+                            
+                            // Play the audio
+                            const audio = new Audio(latestGreeting.audio_url);
+                            audio.volume = 1.0; // Full volume
+                            
+                            audio.play()
+                                .then(() => {
+                                    console.log('✅ Playing Sulafat voice greeting!');
+                                    // Show notification
+                                    showMessage(`🎤 Greeting Employee ${latestGreeting.employee_id}`, 'success');
+                                })
+                                .catch(err => {
+                                    console.log('⚠️ Audio autoplay blocked:', err);
+                                    console.log('   User interaction may be needed for autoplay');
+                                    // Show manual play option
+                                    showMessage('🔊 Click anywhere to enable audio', 'info');
+                                });
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching greetings:', error);
+                }
+            }, 2000); // Poll every 2 seconds
+        }
+        
+        function stopGreetingPolling() {
+            if (greetingPollInterval) {
+                clearInterval(greetingPollInterval);
+                greetingPollInterval = null;
+                console.log('🎤 Stopped greeting polling');
+            }
+        }
         
         function updateCameraStatus(message, isError = false, isSuccess = false) {
             const statusDiv = document.getElementById('cameraStatus');
@@ -2137,6 +2196,10 @@
                     
                     // Update status
                     updateCameraStatus('Camera active - Live face recognition running', false, true);
+                    
+                    // Start polling for voice greetings
+                    startGreetingPolling();
+                    console.log('✅ Voice greeting auto-play enabled');
                     
                     // Display camera stream
                     document.getElementById('cameraPreview').innerHTML = `
@@ -2347,7 +2410,10 @@
                 return;
             }
             
-            try {
+            // Stop greeting polling
+            stopGreetingPolling();
+            
+            try{
                 updateCameraStatus('Stopping camera...', false, false);
                 
                 const response = await fetch('/api/camera/stop', {

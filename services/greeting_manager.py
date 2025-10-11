@@ -99,6 +99,34 @@ class GreetingManager:
             
             return True
     
+    def get_appearance_count_today(self, employee_id: str) -> int:
+        """
+        Get number of times employee has been greeted today
+        
+        Args:
+            employee_id: Employee ID
+            
+        Returns:
+            Count of greetings today
+        """
+        with self.lock:
+            if employee_id not in self.greeting_state:
+                return 0
+            
+            employee = self.greeting_state[employee_id]
+            today = datetime.now().date().isoformat()
+            
+            # Check if greetings need reset
+            if employee.get("last_greeted"):
+                try:
+                    last_greeted_date = datetime.fromisoformat(employee["last_greeted"]).date()
+                    if last_greeted_date.isoformat() != today:
+                        return 0
+                except Exception:
+                    pass
+            
+            return len(employee.get("greetings_today", []))
+    
     def mark_greeted(self, employee_id: str, employee_name: str, greeting_type: str, greeting_text: str):
         """
         Mark employee as greeted and save the greeting
@@ -121,7 +149,8 @@ class GreetingManager:
                     "last_greeted": None,
                     "greetings_today": [],
                     "total_greetings": 0,
-                    "greeting_types_used": []
+                    "greeting_types_used": [],
+                    "is_new_employee": True  # Track if ever greeted before
                 }
             
             employee = self.greeting_state[employee_id]
@@ -139,6 +168,7 @@ class GreetingManager:
             # Update state
             employee["last_greeted"] = now.isoformat()
             employee["total_greetings"] = employee.get("total_greetings", 0) + 1
+            employee["is_new_employee"] = False  # Mark as not new anymore
             
             # Track greeting type
             if greeting_type not in employee.get("greeting_types_used", []):
@@ -191,6 +221,23 @@ class GreetingManager:
                     pass
             
             return True
+    
+    def is_new_employee(self, employee_id: str) -> bool:
+        """
+        Check if this employee has NEVER been greeted before
+        
+        Args:
+            employee_id: Employee ID
+            
+        Returns:
+            True if never greeted, False otherwise
+        """
+        with self.lock:
+            if employee_id not in self.greeting_state:
+                return True
+            
+            employee = self.greeting_state[employee_id]
+            return employee.get("is_new_employee", employee.get("total_greetings", 0) == 0)
     
     def get_used_greeting_types(self, employee_id: str) -> Set[str]:
         """
@@ -271,6 +318,103 @@ class GreetingManager:
             
             self._save_state()
             logger.info(f"🧹 Cleaned up greeting data (kept last {days_to_keep} days)")
+    
+    def record_greeting(self, employee_id: str, employee_name: str, 
+                       greeting_text: str, greeting_type: str, audio_file: str = None):
+        """
+        Record a greeting (alias for mark_greeted for compatibility)
+        
+        Args:
+            employee_id: Employee ID
+            employee_name: Employee name
+            greeting_text: The greeting text
+            greeting_type: Type of greeting
+            audio_file: Path to audio file (optional)
+        """
+        self.mark_greeted(employee_id, employee_name, greeting_type, greeting_text)
+    
+    def reset_daily_state(self):
+        """Reset daily greeting state for all employees"""
+        with self.lock:
+            for employee_id in self.greeting_state:
+                self.greeting_state[employee_id]["greetings_today"] = []
+                self.greeting_state[employee_id]["greeting_types_used"] = []
+            self._save_state()
+            logger.info("🔄 Daily greeting state reset for all employees")
+    
+    def get_employee_stats(self, employee_id: str) -> Dict[str, Any]:
+        """
+        Get greeting statistics for a specific employee
+        
+        Args:
+            employee_id: Employee ID
+            
+        Returns:
+            Statistics dictionary
+        """
+        with self.lock:
+            if employee_id not in self.greeting_state:
+                return {
+                    "employee_id": employee_id,
+                    "name": "Unknown",
+                    "greetings_today": 0,
+                    "total_greetings": 0,
+                    "last_greeted": None
+                }
+            
+            employee = self.greeting_state[employee_id]
+            today = datetime.now().date().isoformat()
+            
+            # Count today's greetings
+            greetings_today = sum(
+                1 for g in employee.get("greetings_today", [])
+                if datetime.fromisoformat(g["timestamp"]).date().isoformat() == today
+            )
+            
+            return {
+                "employee_id": employee_id,
+                "name": employee.get("name", "Unknown"),
+                "greetings_today": greetings_today,
+                "total_greetings": employee.get("total_greetings", 0),
+                "last_greeted": employee.get("last_greeted"),
+                "greeting_types_used": employee.get("greeting_types_used", [])
+            }
+    
+    def get_overall_stats(self) -> Dict[str, Any]:
+        """
+        Get overall greeting statistics
+        
+        Returns:
+            Overall statistics dictionary
+        """
+        with self.lock:
+            today = datetime.now().date().isoformat()
+            
+            total_greetings_today = 0
+            employees_greeted = {}
+            
+            for employee_id, employee_data in self.greeting_state.items():
+                # Count today's greetings
+                greetings_today = sum(
+                    1 for g in employee_data.get("greetings_today", [])
+                    if datetime.fromisoformat(g["timestamp"]).date().isoformat() == today
+                )
+                
+                total_greetings_today += greetings_today
+                
+                if greetings_today > 0:
+                    employees_greeted[employee_id] = {
+                        "name": employee_data.get("name", "Unknown"),
+                        "greetings_today": greetings_today,
+                        "last_greeted": employee_data.get("last_greeted")
+                    }
+            
+            return {
+                "total_greetings_today": total_greetings_today,
+                "total_employees": len(employees_greeted),
+                "employees": employees_greeted,
+                "timestamp": datetime.now().isoformat()
+            }
 
 
 # Singleton instance

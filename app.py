@@ -42,12 +42,25 @@ app.config['STATIC_FOLDER'] = 'static'
 for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.config['STATIC_FOLDER']]:
     Path(folder).mkdir(exist_ok=True)
 
-# Voice Assistant and Greeting Service imports
+# Enhanced Voice Assistant and Greeting Service imports
 try:
-    from services.greeting_orchestrator import get_greeting_orchestrator
+    from services.enhanced_greeting_orchestrator import get_enhanced_greeting_orchestrator
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
-    greeting_orchestrator = get_greeting_orchestrator(gemini_api_key=GEMINI_API_KEY)
-    logger.info("✅ Greeting Orchestrator initialized (Voice Assistant enabled)")
+    
+    # Initialize enhanced orchestrator with LLM and voice cloning
+    # Use Sulafat voice sample for cloning
+    sulafat_voice_path = "outputs/voice/samples/sulafat_voice.mp3"
+    if not Path(sulafat_voice_path).exists():
+        sulafat_voice_path = None
+    
+    greeting_orchestrator = get_enhanced_greeting_orchestrator(
+        gemini_api_key=GEMINI_API_KEY,
+        cooldown_minutes=0.25,  # 15 seconds continuous greetings (0.25 minutes)
+        voice_sample_path=sulafat_voice_path  # Sulafat voice for cloning
+    )
+    logger.info("✅ Enhanced Greeting Orchestrator initialized (LLM + Voice Cloning enabled)")
+    logger.info("   🤖 LLM for unique greetings")
+    logger.info("   🎤 Coqui XTTS-v2 voice cloning (fallback: gTTS Indian English)")
 except Exception as e:
     greeting_orchestrator = None
     logger.warning(f"⚠️ Greeting Orchestrator disabled: {e}")
@@ -886,9 +899,50 @@ def stop_camera():
 # Voice-related API endpoints removed (stub endpoints provided for frontend compatibility)
 
 @app.route('/api/voice-greetings/latest', methods=['GET'])
-def voice_greetings_stub():
-    """Stub endpoint - voice features disabled"""
-    return jsonify({'success': True, 'items': [], 'voice_disabled': True})
+def get_latest_voice_greetings():
+    """Get latest voice greetings for playback in browser"""
+    if not greeting_orchestrator:
+        return jsonify({'success': True, 'items': [], 'voice_disabled': True})
+    
+    try:
+        # Get latest greetings from today
+        today = datetime.now().strftime('%Y-%m-%d')
+        voice_dir = Path(f'outputs/voice/{today}')
+        
+        if not voice_dir.exists():
+            return jsonify({'success': True, 'items': []})
+        
+        # Get all greeting files from today
+        greeting_files = []
+        for audio_file in sorted(voice_dir.glob('*.*'), key=lambda x: x.stat().st_mtime, reverse=True):
+            # Limit to last 10 greetings
+            if len(greeting_files) >= 10:
+                break
+            
+            # Get employee ID from filename (format: {emp_id}_{timestamp}.wav)
+            try:
+                emp_id = audio_file.stem.split('_')[0]
+                timestamp = audio_file.stat().st_mtime
+                
+                greeting_files.append({
+                    'audio_url': f'/outputs/voice/{today}/{audio_file.name}',
+                    'employee_id': emp_id,
+                    'timestamp': datetime.fromtimestamp(timestamp).isoformat(),
+                    'filename': audio_file.name
+                })
+            except Exception as e:
+                logger.debug(f"Error parsing greeting file {audio_file.name}: {e}")
+                continue
+        
+        return jsonify({
+            'success': True,
+            'items': greeting_files,
+            'voice_enabled': True
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting latest greetings: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/live-camera/voice/status', methods=['GET'])
 def live_camera_voice_status_stub():
@@ -1090,17 +1144,28 @@ def camera_stream():
                                             emotion_confidence = last_emotions[matched_face_id]['confidence']
 
                                     # Voice greeting (runs asynchronously, doesn't block)
+                                    greeting_audio_url = None
                                     if greeting_orchestrator and name != "Unknown" and matched_face_id:
                                         try:
-                                            # Greet employee with voice assistant (non-blocking)
+                                            # Greet employee with voice assistant with emotion-aware greetings (continuous every 15 seconds)
                                             greeting_result = greeting_orchestrator.greet_employee(
                                                 employee_id=matched_face_id,
                                                 employee_name=name,
-                                                cooldown_seconds=300  # 5 minutes cooldown
+                                                detected_emotion=emotion,  # Pass detected emotion for adaptive greetings
+                                                play_audio=False  # Don't play on server, browser plays it
                                             )
                                             
                                             if greeting_result:
                                                 logger.info(f"🎤 Greeted {name}: {greeting_result['greeting_type']}")
+                                                # Extract audio URL for browser playback
+                                                audio_path = Path(greeting_result['audio_file'])
+                                                # Build URL path: /outputs/voice/YYYY-MM-DD/filename
+                                                try:
+                                                    voice_idx = audio_path.parts.index('voice')
+                                                    subpath = '/'.join(audio_path.parts[voice_idx+1:])
+                                                    greeting_audio_url = f'/outputs/voice/{subpath}'
+                                                except:
+                                                    greeting_audio_url = f'/outputs/voice/{audio_path.name}'
                                         except Exception as e:
                                             logger.error(f"❌ Voice greeting error for {name}: {e}")
 
@@ -1109,6 +1174,7 @@ def camera_stream():
                                         'name': name,
                                         'confidence': confidence,
                                         'face_id': matched_face_id,
+                                        'greeting_audio': greeting_audio_url,  # Add audio URL for browser
                                         'emotion': emotion,
                                         'emotion_confidence': emotion_confidence
                                     })
@@ -2044,6 +2110,21 @@ def enhance_video():
 def uploaded_file(filename):
     """Serve uploaded files"""
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+@app.route('/outputs/voice/<path:filepath>')
+def serve_voice_file(filepath):
+    """Serve voice greeting audio files"""
+    try:
+        voice_dir = Path('outputs/voice')
+        file_path = voice_dir / filepath
+        
+        if not file_path.exists():
+            return jsonify({'error': 'File not found'}), 404
+        
+        return send_from_directory(voice_dir, filepath)
+    except Exception as e:
+        logger.error(f"Error serving voice file: {e}")
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/outputs/<filename>')
 def output_file(filename):

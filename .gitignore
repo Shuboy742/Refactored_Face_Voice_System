@@ -49,28 +49,53 @@ Thumbs.db
 *.tmp
 *.temp
 logs/
+app.pid
+app_log.txt
+install_log.txt
+setup_log.txt
 
-# Database files
+# Environment files (keep .env template, exclude actual .env)
+.env
+env_file
+
+# Database files (exclude generated databases)
 *.db
 *.sqlite
 *.sqlite3
+data/greeting_state.json
 
-# Upload and output directories
+# Keep enrolled faces metadata
+!enrolled_faces/metadata.json
+
+# Upload and output directories (exclude generated files)
 uploads/
-outputs/
+outputs/voice/*.mp3
+outputs/voice/*.wav
+outputs/voice/2025-*/
+outputs/voice/test_*
+outputs/voice/greeting_*
 
-# Model files (too large for git)
-*.pt
+# Keep voice samples directory structure but exclude large files
+!outputs/voice/samples/
+outputs/voice/samples/*.mp3
+outputs/voice/samples/*.wav
+
+# Model files (too large for git - download separately)
+Models/Face_Models/*.pt
 *.pth
 *.h5
 *.pkl
 *.joblib
 
-# Voice output files
+# Voice output files (generated at runtime)
 voice/
 *.mp3
 *.wav
 *.ogg
+
+# Keep one reference voice sample
+!outputs/voice/samples/sulafat_voice.mp3
+!001-greeting-motivational-1760010389-gemini.mp3
 
 # Cache directories
 .cache/
