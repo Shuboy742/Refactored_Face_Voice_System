@@ -26,10 +26,12 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 - Sentiment-based emotion fallback
 
 ### 🎤 Advanced Voice System
-- **Primary**: Coqui XTTSv2 voice cloning (Gemini Sulafat voice)
-- **Fallback**: gTTS with Indian English accent
-- Natural, energetic female voice
-- High-quality audio generation (22.05 kHz)
+- **Primary**: ElevenLabs TTS (Ayesha - Energetic Indian Voice)
+- **Fallback 1**: Coqui XTTS-v2 (Sulafat voice clone)
+- **Fallback 2**: gTTS (Indian English)
+- Natural, energetic female voice with Indian accent
+- Fast audio generation (1-2 seconds with ElevenLabs)
+- Phonetic pronunciation mapper for Marathi names
 - Browser-based audio playback
 
 ### 🤖 Intelligent Greeting Flow
@@ -78,10 +80,11 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
            │                                │
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
 │ LLM Message Gen     │          │  Voice Synthesis           │
-│ (Gemini Flash/Pro)  │          │                            │
-│ - Unique messages   │          │  1. XTTSv2 Sulafat Clone   │
-│ - Context-aware     │          │  2. gTTS Indian English    │
-└─────────────────────┘          └────────────────────────────┘
+│ (Gemini Flash/Pro)  │          │  (3-Tier Fallback)         │
+│ - Unique messages   │          │  1. ElevenLabs (Ayesha)    │
+│ - Context-aware     │          │  2. XTTSv2 Sulafat Clone   │
+└─────────────────────┘          │  3. gTTS Indian English    │
+                                 └────────────────────────────┘
 ```
 
 ---
@@ -96,13 +99,17 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 
 ### API Keys Required
 
-1. **Pinecone API Key** - For face embeddings database
+1. **ElevenLabs API Key** - For primary voice synthesis
+   - Sign up: https://elevenlabs.io/
+   - Get key: https://elevenlabs.io/app/settings/api-keys
+   
+2. **Pinecone API Key** - For face embeddings database
    - Sign up: https://www.pinecone.io/
    
-2. **Gemini API Key** - For LLM-powered greetings
+3. **Gemini API Key** - For LLM-powered greetings
    - Get key: https://ai.google.dev/
 
-3. **HuggingFace API Token** (Optional) - For emotion models
+4. **HuggingFace API Token** (Optional) - For emotion models
    - Get token: https://huggingface.co/settings/tokens
 
 ---
@@ -147,6 +154,8 @@ Create a `.env` file:
 
 ```env
 # API Keys
+ELEVEN_API_KEY=your_elevenlabs_api_key_here
+VOICE_ID=0ZOhGcBopt9S6GBK8tnj
 PINECONE_API_KEY=your_pinecone_api_key_here
 GEMINI_API_KEY=your_gemini_api_key_here
 HF_API=your_huggingface_token_here
@@ -159,9 +168,15 @@ PINECONE_METRIC=cosine
 # System Configuration
 TIMEZONE=Asia/Kolkata
 COMPANY_NAME=Stark Digital Media Services Private Limited
+TTS_PROVIDER=elevenlabs
 
-# Voice Settings
-VOICE_SPEED=1.25
+# Voice Settings (ElevenLabs)
+VOICE_NAME=Ayesha - Energetic Indian Voice
+VOICE_SPEED=1.0
+VOICE_ENERGY=high
+VOICE_GENDER=female
+
+# Fallback Voice Settings (gTTS)
 VOICE_LANGUAGE=en
 VOICE_ACCENT=co.in
 ```
@@ -295,11 +310,14 @@ Face_VoiceRecognition/
 │
 ├── services/                       # Core services
 │   ├── greeting_manager.py         # Greeting history & tracking
-│   ├── enhanced_greeting_orchestrator.py  # Main greeting coordinator
+│   ├── elevenlabs_greeting_orchestrator.py  # Main greeting coordinator
+│   ├── elevenlabs_voice_assistant.py  # ElevenLabs TTS (Primary)
+│   ├── pronunciation_mapper.py     # Phonetic mapping for Indian names
 │   ├── llm_message_generator.py    # LLM-powered messages (Gemini)
-│   ├── smart_message_orchestrator.py  # Message routing & selection
-│   ├── xtts_voice_cloner.py        # Coqui XTTSv2 voice cloning
-│   ├── production_voice_assistant.py  # gTTS fallback
+│   ├── message_generator.py        # Message templates & routing
+│   ├── enhanced_greeting_templates.py  # 80+ greeting templates
+│   ├── xtts_voice_cloner.py        # Coqui XTTS-v2 (Fallback 1)
+│   ├── gemini_tts_assistant.py     # gTTS wrapper (Fallback 2)
 │   ├── emotion_detection_sentiment.py  # Emotion detection
 │   ├── db_users.py                 # Database operations
 │   └── auto_sync_service.py        # Metadata sync
@@ -358,21 +376,40 @@ Face_VoiceRecognition/
 
 ## 🎤 Voice System Details
 
-### Primary: Coqui XTTSv2 (Sulafat Voice Clone)
+### Primary: ElevenLabs (Ayesha Voice)
+
+- **Quality**: ⭐⭐⭐⭐⭐ Excellent (Natural & Expressive)
+- **Accent**: Indian English (Female, Energetic)
+- **Generation Time**: 1-2 seconds
+- **Characteristics**: Natural, energetic, cheerful, professional
+- **Features**: Emotion-aware settings, pronunciation optimization
+- **File Format**: MP3 (44.1 kHz, 128 kbps)
+- **Voice ID**: `0ZOhGcBopt9S6GBK8tnj`
+
+### Fallback 1: Coqui XTTS-v2 (Sulafat Voice Clone)
 
 - **Quality**: ⭐⭐⭐⭐⭐ Excellent
 - **Accent**: Indian English (Female)
 - **Generation Time**: 40-50 seconds (CPU) / 5-10 seconds (GPU)
-- **Characteristics**: Energetic, warm, professional
+- **Characteristics**: Warm, professional
 - **File Format**: WAV (22.05 kHz)
+- **Trigger**: When ElevenLabs API is unavailable
 
-### Fallback: gTTS (Indian English)
+### Fallback 2: gTTS (Indian English)
 
 - **Quality**: ⭐⭐⭐⭐ Very Good
 - **Accent**: Indian English (Female)
 - **Generation Time**: 1-2 seconds
-- **Reliability**: 100%
+- **Reliability**: 100% (offline capable)
 - **File Format**: MP3
+- **Trigger**: When both ElevenLabs and XTTS fail
+
+### 🎯 Pronunciation Mapper
+
+- **Purpose**: Accurate pronunciation of Marathi/Indian names
+- **Mappings**: 53+ common names (Kamble → Kamblay, Patil → Paa-til, etc.)
+- **Coverage**: Surnames, first names, full names
+- **Integration**: Automatic replacement before TTS generation
 
 ---
 
@@ -441,7 +478,8 @@ ERROR: 404 models/gemini-pro is not found
 - **Face Detection**: ~50-100ms per frame (CPU)
 - **Face Recognition**: ~200-300ms per face (CPU)
 - **Emotion Detection**: ~100-150ms per face (CPU)
-- **Voice Generation (XTTSv2)**: ~40-50 seconds (CPU)
+- **Voice Generation (ElevenLabs)**: ~1-2 seconds ⚡
+- **Voice Generation (XTTS-v2)**: ~40-50 seconds (CPU) / ~5-10 seconds (GPU)
 - **Voice Generation (gTTS)**: ~1-2 seconds
 
 ### Optimization Tips
@@ -475,13 +513,15 @@ ultralytics==8.0.196
 pinecone-client==5.0.1
 transformers==4.33.0
 google-generativeai
-gtts==2.4.0
+elevenlabs==1.9.0
+gtts==2.5.0
 TTS==0.22.0
 pydub==0.25.1
 pygame==2.5.2
 Pillow==10.1.0
 numpy==1.26.2
 python-dotenv==1.0.0
+requests==2.31.0
 ```
 
 ---
@@ -508,10 +548,12 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 - **YOLO**: Face detection model
 - **FaceNet**: Face recognition embeddings
-- **Coqui TTS**: Voice cloning (XTTSv2)
+- **ElevenLabs**: Natural voice synthesis (Primary TTS)
+- **Coqui TTS**: Voice cloning (XTTS-v2 fallback)
 - **Google Gemini**: LLM for unique greetings
 - **Pinecone**: Vector database
 - **Flask**: Web framework
+- **gTTS**: Reliable fallback TTS
 
 ---
 
@@ -535,12 +577,16 @@ For issues or questions:
 
 ## 🚀 What's New in v2.0
 
+✨ **ElevenLabs TTS integration** (Ayesha - Natural Indian English voice)  
+✨ **3-tier voice fallback system** (ElevenLabs → XTTS-v2 → gTTS)  
+✨ **Pronunciation mapper** (53+ Marathi/Indian names)  
 ✨ **Emotion-aware greeting system**  
-✨ **Sequential greeting flow (1st-5th appearance)**  
-✨ **Voice cloning with Sulafat voice (Indian English)**  
-✨ **LLM-powered unique messages (Gemini)**  
+✨ **Sequential greeting flow** (1st-5th appearance)  
+✨ **LLM-powered unique messages** (Gemini with 80+ templates)  
+✨ **Fast voice generation** (1-2 seconds with ElevenLabs)  
+✨ **Stable detection** (2-second buffer before greeting)  
+✨ **Sequential multi-person greetings** (one at a time)  
 ✨ **Browser-based audio playback**  
-✨ **15-second continuous greetings**  
 ✨ **Birthday detection and special greetings**  
 ✨ **Work questions, jokes, motivational messages**  
 

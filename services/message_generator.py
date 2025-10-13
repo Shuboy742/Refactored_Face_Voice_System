@@ -8,6 +8,13 @@ import logging
 from datetime import datetime, date
 from typing import Optional, Dict, Any, List
 
+# Try to import enhanced templates
+try:
+    from .enhanced_greeting_templates import get_enhanced_greeting
+    ENHANCED_TEMPLATES_AVAILABLE = True
+except ImportError:
+    ENHANCED_TEMPLATES_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 
@@ -88,7 +95,10 @@ class MessageGenerator:
     
     def __init__(self):
         """Initialize Message Generator"""
-        logger.info("✅ Message Generator initialized")
+        if ENHANCED_TEMPLATES_AVAILABLE:
+            logger.info("✅ Message Generator initialized (Enhanced templates enabled)")
+        else:
+            logger.info("✅ Message Generator initialized")
     
     def get_time_of_day(self) -> str:
         """
@@ -256,7 +266,8 @@ class MessageGenerator:
                                   name: str,
                                   is_first_time: bool,
                                   is_birthday: bool,
-                                  used_types: set) -> tuple[str, str]:
+                                  used_types: set,
+                                  greeting_type_hint: str = None) -> tuple[str, str]:
         """
         Generate unique greeting based on context
         
@@ -265,10 +276,19 @@ class MessageGenerator:
             is_first_time: Is this first appearance today?
             is_birthday: Is it employee's birthday?
             used_types: Set of greeting types already used today
+            greeting_type_hint: Suggested greeting type (from appearance sequence)
             
         Returns:
             Tuple of (greeting_text, greeting_type)
         """
+        # Try enhanced templates first (Claude AI's suggestions)
+        if ENHANCED_TEMPLATES_AVAILABLE and greeting_type_hint:
+            try:
+                greeting = get_enhanced_greeting(name, greeting_type_hint)
+                return (greeting, greeting_type_hint)
+            except:
+                pass  # Fall back to standard templates
+        
         # Priority 1: First time today - always welcome
         if is_first_time:
             greeting = self.get_first_time_greeting(name)
@@ -276,10 +296,25 @@ class MessageGenerator:
         
         # Priority 2: Birthday (if not already greeted with birthday message)
         if is_birthday and "birthday" not in used_types:
+            # Try enhanced birthday greeting first
+            if ENHANCED_TEMPLATES_AVAILABLE:
+                try:
+                    greeting = get_enhanced_greeting(name, "birthday")
+                    return (greeting, "birthday")
+                except:
+                    pass
             greeting = self.get_birthday_greeting(name)
             return (greeting, "birthday")
         
-        # Priority 3: Random unique message
+        # Priority 3: Use greeting type hint if provided
+        if greeting_type_hint and ENHANCED_TEMPLATES_AVAILABLE:
+            try:
+                greeting = get_enhanced_greeting(name, greeting_type_hint)
+                return (greeting, greeting_type_hint)
+            except:
+                pass  # Fall back to random selection
+        
+        # Priority 4: Random unique message
         available_types = []
         
         if "time_based" not in used_types:

@@ -201,12 +201,12 @@ class FaceRecognitionModel:
                     results = self.yolo_model(
                         image, 
                         conf=confidence_threshold,
-                        iou=0.45,  # Non-maximum suppression threshold
+                        iou=0.45,  # NMS threshold
                         verbose=False,
-                        imgsz=320,  # Smaller size for MUCH faster processing
+                        imgsz=320,  # Smaller size for faster processing
                         augment=False,  # Disable augmentation for speed
                         agnostic_nms=False,
-                        max_det=10  # Fewer max detections for speed
+                        max_det=10  # Max detections
                     )
                 else:
                     # HIGH ACCURACY MODE: For image/video file processing

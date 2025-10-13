@@ -1,100 +1,192 @@
 {
-  "test_001": {
-    "name": "Test Employee",
-    "first_seen_date": "2025-10-10",
-    "last_greeted": "2025-10-10T15:48:50.963726",
-    "greetings_today": [
-      {
-        "type": "test",
-        "text": "Test greeting",
-        "timestamp": "2025-10-10T15:43:32.362744"
-      },
-      {
-        "type": "test",
-        "text": "Test greeting",
-        "timestamp": "2025-10-10T15:48:50.963726"
-      }
-    ],
-    "total_greetings": 2,
-    "greeting_types_used": [
-      "test"
-    ]
-  },
   "001": {
-    "name": "Shubham Kamble",
-    "first_seen_date": "2025-10-10",
-    "last_greeted": "2025-10-10T17:55:37.983187",
+    "name": "Shubham Kambale",
+    "first_seen_date": "2025-10-13",
+    "last_greeted": "2025-10-13T19:05:22.353815",
     "greetings_today": [
       {
-        "type": "welcome",
-        "text": "Hello Shubham Kamble, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-10T15:43:35.911969"
+        "type": "welcome_company",
+        "text": "Hello Shubham Kamblay, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
+        "timestamp": "2025-10-13T16:36:40.001874"
+      },
+      {
+        "type": "positive_thought",
+        "text": "Shubham Kamblay, here's something to ponder: Each morning we are born again. What we do today matters most.",
+        "timestamp": "2025-10-13T16:37:01.113859"
+      },
+      {
+        "type": "work_question",
+        "text": "Quote of the day for you Shubham Kamblay: Smile! It's a brand new day full of opportunities.",
+        "timestamp": "2025-10-13T16:37:27.588597"
       },
       {
         "type": "joke",
-        "text": "Shubham Kamble, let me brighten your day: What did the ocean say to the beach? Nothing, it just waved!",
-        "timestamp": "2025-10-10T15:48:56.118214"
+        "text": "Good afternoon Shubham Kamblay! You're doing great!",
+        "timestamp": "2025-10-13T16:38:27.191785"
       },
       {
         "type": "motivation",
-        "text": "Shubham Kamble, let me motivate you: Little things make big days.",
-        "timestamp": "2025-10-10T15:57:20.261789"
-      },
-      {
-        "type": "quote",
-        "text": "Shubham Kamble, thought for today: Opportunities are like sunrises. If you wait too long, you miss them.",
-        "timestamp": "2025-10-10T16:08:20.035577"
-      },
-      {
-        "type": "time_based",
-        "text": "Afternoon Shubham Kambale! Keep that energy going!",
-        "timestamp": "2025-10-10T16:26:41.955443"
-      },
-      {
-        "type": "quote",
-        "text": "Shubham Kambale, thought for today: Today is a gift. That's why it's called the present!",
-        "timestamp": "2025-10-10T16:49:47.393326"
+        "text": "Afternoon Shubham Kaamblay! Hope you're having a productive day!",
+        "timestamp": "2025-10-13T16:45:34.208391"
       },
       {
         "type": "motivation",
-        "text": "Shubham Kambale, remember: Don't stop when you're tired. Stop when you're done.",
-        "timestamp": "2025-10-10T17:37:39.837550"
+        "text": "Afternoon Shubham Kaamblay! Keep that energy going!",
+        "timestamp": "2025-10-13T16:45:54.659036"
       },
       {
-        "type": "joke",
-        "text": "Hey Shubham Kamble, want to hear a joke? Why was the computer cold? It left its Windows open!",
-        "timestamp": "2025-10-10T17:55:37.983187"
+        "type": "motivation",
+        "text": "Shubham Kamblay, thought for today: Today is a perfect day to start living your dreams.",
+        "timestamp": "2025-10-13T17:06:15.547195"
+      },
+      {
+        "type": "motivation",
+        "text": "Daily inspiration for you Shubham Kamblay: Every day is a new beginning. Take a deep breath and start again.",
+        "timestamp": "2025-10-13T17:06:37.473653"
+      },
+      {
+        "type": "motivation",
+        "text": "Shubham Kamblay, here's your quote for the day: Today is your canvas. Paint something beautiful!",
+        "timestamp": "2025-10-13T18:05:57.338594"
+      },
+      {
+        "type": "motivation",
+        "text": "Evening Shubham Kamblay! You're still going strong!",
+        "timestamp": "2025-10-13T18:06:24.906931"
+      },
+      {
+        "type": "motivation",
+        "text": "Evening Shubham Kamblay! You're still going strong!",
+        "timestamp": "2025-10-13T18:06:44.346910"
+      },
+      {
+        "type": "motivation",
+        "text": "Quote of the day for you Shubham Kamblay: Make today so awesome that yesterday gets jealous!",
+        "timestamp": "2025-10-13T18:28:01.306240"
+      },
+      {
+        "type": "motivation",
+        "text": "Daily inspiration for you Shubham Kamblay: Make today so awesome that yesterday gets jealous!",
+        "timestamp": "2025-10-13T18:29:45.451293"
+      },
+      {
+        "type": "motivation",
+        "text": "Good evening Shubham Kamblay! Hope your day was wonderful!",
+        "timestamp": "2025-10-13T18:30:24.308599"
+      },
+      {
+        "type": "motivation",
+        "text": "Shubham Kamblay, thought for today: Every day may not be good, but there's something good in every day.",
+        "timestamp": "2025-10-13T18:39:19.828988"
+      },
+      {
+        "type": "motivation",
+        "text": "Evening Shubham Kamblay! Great to see you!",
+        "timestamp": "2025-10-13T18:39:40.928649"
+      },
+      {
+        "type": "motivation",
+        "text": "Good evening Shubham Kamblay! Hope your day was wonderful!",
+        "timestamp": "2025-10-13T19:05:01.846868"
+      },
+      {
+        "type": "motivation",
+        "text": "Quote of the day for you Shubham Kamblay: Be the reason someone smiles today.",
+        "timestamp": "2025-10-13T19:05:22.353815"
       }
     ],
-    "total_greetings": 8,
+    "total_greetings": 18,
     "greeting_types_used": [
-      "welcome",
+      "welcome_company",
+      "positive_thought",
+      "work_question",
       "joke",
-      "motivation",
-      "quote",
-      "time_based"
-    ]
+      "motivation"
+    ],
+    "is_new_employee": false
   },
   "002": {
     "name": "Yash Amrutkar",
-    "first_seen_date": "2025-10-10",
-    "last_greeted": "2025-10-10T15:49:02.119367",
+    "first_seen_date": "2025-10-13",
+    "last_greeted": "2025-10-13T18:31:34.657808",
     "greetings_today": [
       {
-        "type": "welcome",
-        "text": "Hello Yash Amrutkar, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-10T15:43:41.213237"
+        "type": "welcome_company",
+        "text": "Hello Yash Am-rut-kar, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
+        "timestamp": "2025-10-13T16:38:08.373332"
       },
       {
-        "type": "time_based",
-        "text": "Afternoon Yash Amrutkar! Hope you're having a productive day!",
-        "timestamp": "2025-10-10T15:49:02.119367"
+        "type": "positive_thought",
+        "text": "Hey Yash Am-rut-kar, want to hear a joke? What do you call cheese that isn't yours? Nacho cheese!",
+        "timestamp": "2025-10-13T18:06:52.850862"
+      },
+      {
+        "type": "work_question",
+        "text": "Quote of the day for you Yash Am-rut-kar: Today's challenge: To be so positive that negative people avoid you!",
+        "timestamp": "2025-10-13T18:07:14.241294"
+      },
+      {
+        "type": "joke",
+        "text": "Good evening Ya-sh Am-root-kar! Almost time to wrap up!",
+        "timestamp": "2025-10-13T18:13:36.617204"
+      },
+      {
+        "type": "motivation",
+        "text": "Ya-sh Am-rot-kr, here's your quote for the day: Today is a perfect day to start living your dreams.",
+        "timestamp": "2025-10-13T18:20:48.142588"
+      },
+      {
+        "type": "motivation",
+        "text": "Evening Yash Amrutkar! Great to see you!",
+        "timestamp": "2025-10-13T18:24:19.158414"
+      },
+      {
+        "type": "motivation",
+        "text": "Good evening Yash Amrotkar! Hope you had a productive day!",
+        "timestamp": "2025-10-13T18:27:24.244244"
+      },
+      {
+        "type": "motivation",
+        "text": "Good evening Yash Amrotkar! Hope you had a productive day!",
+        "timestamp": "2025-10-13T18:31:13.184049"
+      },
+      {
+        "type": "motivation",
+        "text": "Yash Amrotkar, here's your quote for the day: Every day may not be good, but there's something good in every day.",
+        "timestamp": "2025-10-13T18:31:34.657808"
+      }
+    ],
+    "total_greetings": 9,
+    "greeting_types_used": [
+      "welcome_company",
+      "positive_thought",
+      "work_question",
+      "joke",
+      "motivation"
+    ],
+    "is_new_employee": false
+  },
+  "004": {
+    "name": "Prabhuraj Dhondge",
+    "first_seen_date": "2025-10-13",
+    "last_greeted": "2025-10-13T18:30:53.063893",
+    "greetings_today": [
+      {
+        "type": "welcome_company",
+        "text": "Hello Prabhu-raaj Dhon-gay, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
+        "timestamp": "2025-10-13T16:45:48.323359"
+      },
+      {
+        "type": "positive_thought",
+        "text": "Prabhu-raaj Dhon-gay, remember: Dream it. Wish it. Do it!",
+        "timestamp": "2025-10-13T18:30:53.063893"
       }
     ],
     "total_greetings": 2,
     "greeting_types_used": [
-      "welcome",
-      "time_based"
-    ]
+      "welcome_company",
+      "positive_thought"
+    ],
+    "is_new_employee": false
   }
 }

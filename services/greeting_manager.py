@@ -16,12 +16,12 @@ logger = logging.getLogger(__name__)
 class GreetingManager:
     """Manages greeting history and prevents repetition"""
     
-    def __init__(self, state_file: str = "/home/stark/Desktop/Lost---Found-2.0/data/greeting_state.json"):
+    def __init__(self, state_file: str = "data/greeting_state.json"):
         """
         Initialize Greeting Manager
         
         Args:
-            state_file: Path to JSON file for storing greeting state
+            state_file: Path to JSON file for storing greeting state (relative to project root)
         """
         self.state_file = Path(state_file)
         self.state_file.parent.mkdir(parents=True, exist_ok=True)

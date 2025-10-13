@@ -1972,6 +1972,7 @@
                     startGreetingPolling();
                     console.log('✅ Voice greeting auto-play enabled');
                     
+                    
                     // Display camera stream
                     document.getElementById('cameraPreview').innerHTML = `
                         <img src="/api/camera/stream?t=${Date.now()}" 
@@ -2221,6 +2222,7 @@
                         clearInterval(window.__voicePoller);
                         window.__voicePoller = null;
                     }
+                    
                     
                     // Stop speech recognition
                     stopListening();

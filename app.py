@@ -42,25 +42,41 @@ app.config['STATIC_FOLDER'] = 'static'
 for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.config['STATIC_FOLDER']]:
     Path(folder).mkdir(exist_ok=True)
 
-# Enhanced Voice Assistant and Greeting Service imports
+# ElevenLabs Voice Assistant and Greeting Service imports with fallback support
 try:
-    from services.enhanced_greeting_orchestrator import get_enhanced_greeting_orchestrator
+    from services.elevenlabs_greeting_orchestrator import get_elevenlabs_greeting_orchestrator
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+    ELEVEN_API_KEY = os.getenv('ELEVEN_API_KEY')
+    VOICE_ID = os.getenv('VOICE_ID', '0ZOhGcBopt9S6GBK8tnj')  # Ayesha - Energetic Indian Voice
     
-    # Initialize enhanced orchestrator with LLM and voice cloning
-    # Use Sulafat voice sample for cloning
+    # Use Sulafat voice sample for XTTS fallback
     sulafat_voice_path = "outputs/voice/samples/sulafat_voice.mp3"
+    if not Path(sulafat_voice_path).exists():
+        sulafat_voice_path = "voice_samples/reference/sulafat_reference_1.wav"
     if not Path(sulafat_voice_path).exists():
         sulafat_voice_path = None
     
-    greeting_orchestrator = get_enhanced_greeting_orchestrator(
+    # Initialize ElevenLabs orchestrator with fallback support
+    greeting_orchestrator = get_elevenlabs_greeting_orchestrator(
         gemini_api_key=GEMINI_API_KEY,
+        elevenlabs_api_key=ELEVEN_API_KEY,
+        voice_id=VOICE_ID,
         cooldown_minutes=0.25,  # 15 seconds continuous greetings (0.25 minutes)
-        voice_sample_path=sulafat_voice_path  # Sulafat voice for cloning
+        voice_sample_path=sulafat_voice_path  # Sulafat voice for XTTS fallback
     )
-    logger.info("✅ Enhanced Greeting Orchestrator initialized (LLM + Voice Cloning enabled)")
+    logger.info("✅ ElevenLabs Greeting Orchestrator initialized (with fallback support)")
     logger.info("   🤖 LLM for unique greetings")
-    logger.info("   🎤 Coqui XTTS-v2 voice cloning (fallback: gTTS Indian English)")
+    logger.info("   🎤 Priority 1: ElevenLabs TTS (Ayesha - Energetic Indian Voice)")
+    logger.info("   🎤 Priority 2: XTTS-v2 (Sulafat voice cloning)")
+    logger.info("   🎤 Priority 3: gTTS (Indian English)")
+    logger.info("   ⚡ Fast, natural-sounding greetings with emotion awareness")
+    
+    # Log voice status
+    voice_status = greeting_orchestrator.get_voice_status()
+    logger.info("   Voice Systems Status:")
+    for key, info in voice_status.items():
+        status = '✓' if info['available'] else '✗'
+        logger.info(f"     {status} Priority {info['priority']}: {info['name']}")
 except Exception as e:
     greeting_orchestrator = None
     logger.warning(f"⚠️ Greeting Orchestrator disabled: {e}")
@@ -1041,25 +1057,35 @@ def camera_stream():
                    b'Camera access failed' + b'\r\n')
             return
         
-        # Set camera properties for better performance
+        # Set camera properties
         camera_cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
         camera_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         camera_cap.set(cv2.CAP_PROP_FPS, 30)
-        camera_cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Reduce buffer to minimize lag
+        camera_cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         
         # Get actual camera properties
         actual_width = int(camera_cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         actual_height = int(camera_cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         logger.info(f"📹 Camera resolution: {actual_width}x{actual_height}")
+        logger.info("📹 Camera initialized successfully")
         
         frame_count = 0
-        process_every_n_frames = 5  # Process every 5th frame (optimized for CPU)
+        process_every_n_frames = 5  # Process every 5th frame for performance
         emotion_check_every_n_frames = 30  # Check emotion every 30 frames (1 per second at 30fps)
         last_faces = []  # Store last detected faces for smoother display
         last_emotions = {}  # Cache emotions for each face_id
         last_process_time = 0  # Track processing time for performance monitoring
+        last_greeted_person = None  # Track last person greeted to enable sequential greetings
+        last_greet_time = 0  # Track time of last greeting
+        sequential_greet_delay = 5  # Seconds between sequential greetings
+        
+        # Stable detection tracking (only greet after stable detection)
+        stable_detections = {}  # {face_id: {'first_seen': timestamp, 'last_seen': timestamp, 'count': N}}
+        stable_detection_required_time = 2.0  # Seconds - face must be stable for 2 seconds before greeting
+        stable_detection_required_frames = 3  # Minimum frames to consider stable
         
         try:
+            logger.info("🎬 Starting camera stream loop...")
             while camera_active:
                 # Clear buffer to prevent lag (grab latest frame)
                 buffer_size = int(camera_cap.get(cv2.CAP_PROP_BUFFERSIZE) or 1)
@@ -1073,6 +1099,10 @@ def camera_stream():
                 
                 frame_count += 1
                 
+                # Log frame processing periodically
+                if frame_count % 60 == 0:  # Log every 60 frames (every 2 seconds at 30fps)
+                    logger.info(f"📊 Frame {frame_count}: Processing every {process_every_n_frames} frames")
+                
                 # Process face recognition every nth frame for performance
                 if frame_count % process_every_n_frames == 0 and face_model:
                     try:
@@ -1082,10 +1112,13 @@ def camera_stream():
                         small_frame = cv2.resize(frame, (320, 240))  # Smaller for speed
                         
                         # Detect faces using YOLO with FAST MODE enabled for real-time streaming
-                        boxes = current_model.detect_faces(small_frame, confidence_threshold=0.3, fast_mode=True)
+                        # Increased confidence threshold to reduce false positives
+                        boxes = current_model.detect_faces(small_frame, confidence_threshold=0.5, fast_mode=True)
                         
                         if boxes is not None and len(boxes) > 0:
                             current_faces = []
+                            recognized_in_frame = {}  # Track unique people in this frame
+                            all_recognized_people = []  # All recognized people in this frame (for sequential greeting)
                             
                             for box in boxes:
                                 x1, y1, x2, y2 = map(int, box)
@@ -1118,6 +1151,29 @@ def camera_stream():
                                 if embedding is not None:
                                     name, confidence, matched_face_id = current_model.recognize_face(embedding)
                                     
+                                    # Only process if confidence is reasonable (show on screen)
+                                    if confidence < 0.5:
+                                        name = "Unknown"
+                                        matched_face_id = None
+                                    
+                                    # Skip if we already processed this person in this frame (avoid duplicates)
+                                    if matched_face_id and matched_face_id in recognized_in_frame:
+                                        logger.debug(f"⚠️  Skipping duplicate detection of {name} in same frame")
+                                        continue
+                                    
+                                    # Mark this person as recognized in this frame
+                                    if matched_face_id:
+                                        recognized_in_frame[matched_face_id] = name
+                                        
+                                    # Add to list of recognized people (for sequential greeting)
+                                    if name != "Unknown" and matched_face_id and confidence > 0.6:
+                                        all_recognized_people.append({
+                                            'face_id': matched_face_id,
+                                            'name': name,
+                                            'confidence': confidence,
+                                            'emotion': 'neutral'  # Will be updated below
+                                        })
+                                    
                                     # Get emotion (less frequently for performance)
                                     emotion = 'neutral'
                                     emotion_confidence = 0.5
@@ -1142,42 +1198,121 @@ def camera_stream():
                                         if matched_face_id and matched_face_id in last_emotions:
                                             emotion = last_emotions[matched_face_id]['emotion']
                                             emotion_confidence = last_emotions[matched_face_id]['confidence']
+                                    
+                                    # Update emotion in recognized people list
+                                    for person in all_recognized_people:
+                                        if person['face_id'] == matched_face_id:
+                                            person['emotion'] = emotion
+                                            break
 
-                                    # Voice greeting (runs asynchronously, doesn't block)
+                                    # Initialize greeting audio URL (will be set if greeting is triggered)
                                     greeting_audio_url = None
-                                    if greeting_orchestrator and name != "Unknown" and matched_face_id:
-                                        try:
-                                            # Greet employee with voice assistant with emotion-aware greetings (continuous every 15 seconds)
-                                            greeting_result = greeting_orchestrator.greet_employee(
-                                                employee_id=matched_face_id,
-                                                employee_name=name,
-                                                detected_emotion=emotion,  # Pass detected emotion for adaptive greetings
-                                                play_audio=False  # Don't play on server, browser plays it
-                                            )
-                                            
-                                            if greeting_result:
-                                                logger.info(f"🎤 Greeted {name}: {greeting_result['greeting_type']}")
-                                                # Extract audio URL for browser playback
-                                                audio_path = Path(greeting_result['audio_file'])
-                                                # Build URL path: /outputs/voice/YYYY-MM-DD/filename
-                                                try:
-                                                    voice_idx = audio_path.parts.index('voice')
-                                                    subpath = '/'.join(audio_path.parts[voice_idx+1:])
-                                                    greeting_audio_url = f'/outputs/voice/{subpath}'
-                                                except:
-                                                    greeting_audio_url = f'/outputs/voice/{audio_path.name}'
-                                        except Exception as e:
-                                            logger.error(f"❌ Voice greeting error for {name}: {e}")
 
                                     current_faces.append({
                                         'bbox': (x1, y1, x2, y2),
                                         'name': name,
                                         'confidence': confidence,
                                         'face_id': matched_face_id,
-                                        'greeting_audio': greeting_audio_url,  # Add audio URL for browser
+                                        'greeting_audio': None,  # Will be set by sequential greeting below
                                         'emotion': emotion,
                                         'emotion_confidence': emotion_confidence
                                     })
+                            
+                            # Update stable detection tracking
+                            current_time = time.time()
+                            for person in all_recognized_people:
+                                face_id = person['face_id']
+                                
+                                if face_id not in stable_detections:
+                                    # First time seeing this person
+                                    stable_detections[face_id] = {
+                                        'first_seen': current_time,
+                                        'last_seen': current_time,
+                                        'count': 1,
+                                        'name': person['name']
+                                    }
+                                    logger.debug(f"👁️  First detection of {person['name']}")
+                                else:
+                                    # Update existing detection
+                                    stable_detections[face_id]['last_seen'] = current_time
+                                    stable_detections[face_id]['count'] += 1
+                            
+                            # Clean up old detections (not seen for 5 seconds)
+                            stable_detections = {
+                                fid: data for fid, data in stable_detections.items()
+                                if current_time - data['last_seen'] < 5.0
+                            }
+                            
+                            # SEQUENTIAL GREETING LOGIC (for multiple people)
+                            # Greet ONE person at a time, ONLY after STABLE detection (green box stable for 2 seconds)
+                            if all_recognized_people and greeting_orchestrator:
+                                # Sort by confidence (greet most confident first)
+                                all_recognized_people.sort(key=lambda x: x['confidence'], reverse=True)
+                                
+                                # Find the first person who meets stable detection criteria
+                                person_to_greet = None
+                                for person in all_recognized_people:
+                                    face_id = person['face_id']
+                                    
+                                    # Check if this person has been stably detected
+                                    if face_id in stable_detections:
+                                        detection_time = current_time - stable_detections[face_id]['first_seen']
+                                        detection_count = stable_detections[face_id]['count']
+                                        
+                                        # Only greet if:
+                                        # 1. Detected for at least 2 seconds (stable)
+                                        # 2. Detected in at least 3 frames (consistent)
+                                        # 3. Not the last person greeted OR enough time has passed
+                                        if (detection_time >= stable_detection_required_time and
+                                            detection_count >= stable_detection_required_frames):
+                                            
+                                            # Check sequential delay
+                                            if (last_greeted_person != face_id or 
+                                                current_time - last_greet_time >= sequential_greet_delay):
+                                                person_to_greet = person
+                                                logger.info(f"✅ Stable detection confirmed for {person['name']} ({detection_time:.1f}s, {detection_count} frames)")
+                                                break
+                                            else:
+                                                logger.debug(f"⏰ Sequential delay active for {person['name']}")
+                                        else:
+                                            logger.debug(f"⏳ Waiting for stable detection: {person['name']} ({detection_time:.1f}s/{stable_detection_required_time}s, {detection_count}/{stable_detection_required_frames} frames)")
+                                
+                                # Greet the selected person if found
+                                if person_to_greet:
+                                    try:
+                                        logger.info(f"🎯 Sequential greeting for {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f})")
+                                        
+                                        greeting_result = greeting_orchestrator.greet_employee(
+                                            employee_id=person_to_greet['face_id'],
+                                            employee_name=person_to_greet['name'],
+                                            detected_emotion=person_to_greet['emotion'],
+                                            play_audio=False  # Browser plays it
+                                        )
+                                        
+                                        if greeting_result:
+                                            logger.info(f"🎤 Greeted {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f}): {greeting_result['greeting_type']}")
+                                            
+                                            # Update last greeted tracking
+                                            last_greeted_person = person_to_greet['face_id']
+                                            last_greet_time = current_time
+                                            
+                                            # Extract audio URL
+                                            audio_path = Path(greeting_result['audio_file'])
+                                            try:
+                                                voice_idx = audio_path.parts.index('voice')
+                                                subpath = '/'.join(audio_path.parts[voice_idx+1:])
+                                                greeting_audio_url = f'/outputs/voice/{subpath}'
+                                            except:
+                                                greeting_audio_url = f'/outputs/voice/{audio_path.name}'
+                                            
+                                            # Update the face info with greeting audio
+                                            for face in current_faces:
+                                                if face['face_id'] == person_to_greet['face_id']:
+                                                    face['greeting_audio'] = greeting_audio_url
+                                                    break
+                                        
+                                    except Exception as e:
+                                        logger.error(f"❌ Sequential greeting error for {person_to_greet['name']}: {e}")
                             
                             last_faces = current_faces
                         else:

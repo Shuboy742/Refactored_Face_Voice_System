@@ -93,9 +93,30 @@ voice/
 *.wav
 *.ogg
 
-# Keep one reference voice sample
+# Keep reference voice samples
 !outputs/voice/samples/sulafat_voice.mp3
-!001-greeting-motivational-1760010389-gemini.mp3
+!voice_samples/reference/*.wav
+
+# Exclude test/cache audio directories
+outputs/voice/pronunciation_tests/
+outputs/voice/pronunciation_indian/
+outputs/voice/corrected_pronunciation/
+outputs/voice/final_pronunciation/
+outputs/voice/voice_tests/
+outputs/voice/new_voice_test/
+outputs/voice/cache_*.mp3
+
+# Exclude temporary documentation files
+*_SUMMARY.txt
+*_STATUS.txt
+*_COMPLETE.txt
+*_FIX*.txt
+*_FIX*.md
+CLEANUP_*.txt
+README_STATUS.txt
+README_UPDATE_*.txt
+FINAL_STATUS.txt
+MD_FILES_ANALYSIS.txt
 
 # Cache directories
 .cache/

@@ -41,14 +41,28 @@ class LLMMessageGenerator:
         if GEMINI_AVAILABLE and self.api_key:
             try:
                 genai.configure(api_key=self.api_key)
-                # Use Gemini Pro for reliable generation (fallback to Flash if needed)
+                # Use latest stable Gemini Flash (works with all API versions)
                 try:
-                    self.model = genai.GenerativeModel('gemini-pro')
+                    # Try gemini-flash-latest (alias for latest stable Flash)
+                    self.model = genai.GenerativeModel('gemini-flash-latest')
+                    logger.info("✅ LLM Message Generator initialized (Gemini Flash Latest)")
                 except:
-                    # Fallback to Flash
-                    self.model = genai.GenerativeModel('gemini-1.5-flash')
+                    # Fallback to gemini-2.5-flash
+                    try:
+                        self.model = genai.GenerativeModel('gemini-2.5-flash')
+                        logger.info("✅ LLM Message Generator initialized (Gemini 2.5 Flash)")
+                    except:
+                        # Final fallback to gemini-pro-latest
+                        try:
+                            self.model = genai.GenerativeModel('gemini-pro-latest')
+                            logger.info("✅ LLM Message Generator initialized (Gemini Pro Latest)")
+                        except Exception as e:
+                            logger.error(f"❌ Failed to initialize Gemini models: {e}")
+                            self.model = None
+                            self.enabled = False
+                            return
+                
                 self.enabled = True
-                logger.info("✅ LLM Message Generator initialized (Gemini Flash)")
             except Exception as e:
                 logger.error(f"❌ Failed to initialize Gemini: {e}")
                 self.enabled = False
@@ -168,7 +182,18 @@ Generate ONLY the greeting text, nothing else:"""
                 )
             )
             
-            greeting = response.text.strip()
+            # Handle multi-part responses properly
+            try:
+                # Try simple text accessor first
+                greeting = response.text.strip()
+            except ValueError:
+                # If it fails, extract text from parts
+                if response.candidates and len(response.candidates) > 0:
+                    parts = response.candidates[0].content.parts
+                    greeting = "".join(part.text for part in parts if hasattr(part, 'text')).strip()
+                else:
+                    logger.warning("⚠️ LLM response has no candidates")
+                    return None
             
             # Remove quotes if present
             greeting = greeting.strip('"').strip("'")

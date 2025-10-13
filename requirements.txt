@@ -46,10 +46,16 @@ tensorflow==2.15.0  # Required by DeepFace for emotion detection
 tf-keras==2.15.0  # Required by DeepFace
 
 # Voice Assistant and TTS dependencies
-google-generativeai==0.3.2  # Gemini API for advanced TTS
-google-cloud-texttospeech==2.21.1  # Google Cloud TTS (Journey/Sulafat voice)
-TTS==0.22.0  # Coqui TTS (XTTS-v2 for voice cloning)
-gTTS==2.5.0  # Google Text-to-Speech (fallback)
+google-generativeai==0.3.2  # Gemini API for LLM message generation
+
+# Primary TTS Engine
+elevenlabs==1.9.0  # ElevenLabs TTS API (Priority 1 - Fast, natural voice)
+
+# Fallback TTS Engines
+TTS==0.22.0  # Coqui XTTS-v2 (Priority 2 - Sulafat voice cloning fallback)
+gTTS==2.5.0  # Google Text-to-Speech (Priority 3 - Indian English fallback)
+
+# Audio processing
 pygame==2.5.2  # Audio playback
-pydub==0.25.1  # Audio processing and effects
+pydub==0.25.1  # Audio processing and effects (optional)
 SpeechRecognition==3.10.1  # For future speech recognition features
