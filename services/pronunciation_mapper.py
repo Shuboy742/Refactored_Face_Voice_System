@@ -35,8 +35,8 @@ class PronunciationMapper:
         'Mane': 'Maa-nay',
         
         # Yash Amrutkar (यश अमृतकर)
-        'Yash Amrutkar': 'Ysh Amrotkar',
-        'Amrutkar': 'Amrotkar',
+        'Yash Amrutkar': 'Yush Am-rut-kar',
+        'Amrutkar': 'Am-rut-kar',
         
         # Common Marathi Surnames
         # -le endings (ळे)

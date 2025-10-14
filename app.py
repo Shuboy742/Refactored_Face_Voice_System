@@ -42,12 +42,15 @@ app.config['STATIC_FOLDER'] = 'static'
 for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.config['STATIC_FOLDER']]:
     Path(folder).mkdir(exist_ok=True)
 
-# ElevenLabs Voice Assistant and Greeting Service imports with fallback support
+# Multi-Voice Assistant and Greeting Service imports with fallback support
 try:
     from services.elevenlabs_greeting_orchestrator import get_elevenlabs_greeting_orchestrator
+    from services.fairness_tracker import get_fairness_tracker
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+    SARVAM_API_KEY = os.getenv('SARVAM_API_KEY')  # Sarvam AI - Indian TTS
     ELEVEN_API_KEY = os.getenv('ELEVEN_API_KEY')
-    VOICE_ID = os.getenv('VOICE_ID', '0ZOhGcBopt9S6GBK8tnj')  # Ayesha - Energetic Indian Voice
+    VOICE_ID = os.getenv('VOICE_ID', '0ZOhGcBopt9S6GBK8tnj')  # ElevenLabs - Ayesha voice
+    SARVAM_SPEAKER = os.getenv('SARVAM_SPEAKER', 'anushka')  # anushka, meera, arvind, madhuri
     
     # Use Sulafat voice sample for XTTS fallback
     sulafat_voice_path = "outputs/voice/samples/sulafat_voice.mp3"
@@ -56,19 +59,22 @@ try:
     if not Path(sulafat_voice_path).exists():
         sulafat_voice_path = None
     
-    # Initialize ElevenLabs orchestrator with fallback support
+    # Initialize Multi-Voice orchestrator with fallback support
     greeting_orchestrator = get_elevenlabs_greeting_orchestrator(
         gemini_api_key=GEMINI_API_KEY,
+        sarvam_api_key=SARVAM_API_KEY,
         elevenlabs_api_key=ELEVEN_API_KEY,
         voice_id=VOICE_ID,
         cooldown_minutes=0.25,  # 15 seconds continuous greetings (0.25 minutes)
-        voice_sample_path=sulafat_voice_path  # Sulafat voice for XTTS fallback
+        voice_sample_path=sulafat_voice_path,  # Sulafat voice for XTTS fallback
+        sarvam_speaker=SARVAM_SPEAKER
     )
-    logger.info("✅ ElevenLabs Greeting Orchestrator initialized (with fallback support)")
+    logger.info("✅ Multi-Voice Greeting Orchestrator initialized (with fallback support)")
     logger.info("   🤖 LLM for unique greetings")
-    logger.info("   🎤 Priority 1: ElevenLabs TTS (Ayesha - Energetic Indian Voice)")
-    logger.info("   🎤 Priority 2: XTTS-v2 (Sulafat voice cloning)")
-    logger.info("   🎤 Priority 3: gTTS (Indian English)")
+    logger.info("   🎤 Priority 1: Sarvam AI (Bulbul v2 - Indian TTS)")
+    logger.info("   🎤 Priority 2: ElevenLabs (Ayesha - Energetic Indian Voice)")
+    logger.info("   🎤 Priority 3: XTTS-v2 (Sulafat voice cloning)")
+    logger.info("   🎤 Priority 4: gTTS (Indian English)")
     logger.info("   ⚡ Fast, natural-sounding greetings with emotion awareness")
     
     # Log voice status
@@ -77,8 +83,14 @@ try:
     for key, info in voice_status.items():
         status = '✓' if info['available'] else '✗'
         logger.info(f"     {status} Priority {info['priority']}: {info['name']}")
+    
+    # Initialize fairness tracker
+    fairness_tracker = get_fairness_tracker()
+    logger.info("✅ Employee Fairness Tracker initialized")
+    
 except Exception as e:
     greeting_orchestrator = None
+    fairness_tracker = None
     logger.warning(f"⚠️ Greeting Orchestrator disabled: {e}")
 
 # Auto-sync service imports
@@ -970,6 +982,53 @@ def live_camera_voice_status_stub():
         'voice_disabled': True
     })
 
+@app.route('/api/fairness/report', methods=['GET'])
+def get_fairness_report():
+    """Get bias monitoring report"""
+    try:
+        if not fairness_tracker:
+            return jsonify({
+                'success': False,
+                'error': 'Fairness tracker not available'
+            }), 503
+        
+        report = fairness_tracker.get_bias_report()
+        return jsonify({
+            'success': True,
+            'report': report,
+            'timestamp': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error generating fairness report: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@app.route('/api/fairness/reset', methods=['POST'])
+def reset_fairness_stats():
+    """Reset fairness statistics (admin only)"""
+    try:
+        if not fairness_tracker:
+            return jsonify({
+                'success': False,
+                'error': 'Fairness tracker not available'
+            }), 503
+        
+        fairness_tracker.reset_daily_stats()
+        return jsonify({
+            'success': True,
+            'message': 'Fairness statistics reset successfully'
+        })
+        
+    except Exception as e:
+        logger.error(f"Error resetting fairness stats: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
 @app.route('/api/sync/status', methods=['GET'])
 def get_sync_status():
     """Get auto-sync service status"""
@@ -1075,14 +1134,14 @@ def camera_stream():
         last_faces = []  # Store last detected faces for smoother display
         last_emotions = {}  # Cache emotions for each face_id
         last_process_time = 0  # Track processing time for performance monitoring
-        last_greeted_person = None  # Track last person greeted to enable sequential greetings
-        last_greet_time = 0  # Track time of last greeting
-        sequential_greet_delay = 5  # Seconds between sequential greetings
+        last_greeted_person = None  # Track last person greeted for cooldown
+        last_greet_time = 0  # Track time of last greeting for cooldown (15 seconds)
+        greetings_since_bias_report = 0  # Track greetings for periodic bias reporting
         
         # Stable detection tracking (only greet after stable detection)
         stable_detections = {}  # {face_id: {'first_seen': timestamp, 'last_seen': timestamp, 'count': N}}
-        stable_detection_required_time = 2.0  # Seconds - face must be stable for 2 seconds before greeting
-        stable_detection_required_frames = 3  # Minimum frames to consider stable
+        stable_detection_required_time = 3.0  # Seconds - face must be stable for 3 seconds before greeting (ensures name is visible)
+        stable_detection_required_frames = 5  # Minimum frames to consider stable (ensures green box is clearly displayed)
         
         try:
             logger.info("🎬 Starting camera stream loop...")
@@ -1243,44 +1302,58 @@ def camera_stream():
                                 if current_time - data['last_seen'] < 5.0
                             }
                             
-                            # SEQUENTIAL GREETING LOGIC (for multiple people)
-                            # Greet ONE person at a time, ONLY after STABLE detection (green box stable for 2 seconds)
+                            # FAIRNESS-BASED GREETING LOGIC (prevent bias and voice overlaps)
+                            # Select FAIREST person using confidence + fairness weighting to prevent employee bias
                             if all_recognized_people and greeting_orchestrator:
-                                # Sort by confidence (greet most confident first)
-                                all_recognized_people.sort(key=lambda x: x['confidence'], reverse=True)
+                                logger.debug(f"🎯 Frame has {len(all_recognized_people)} people, applying FAIRNESS SELECTION")
                                 
-                                # Find the first person who meets stable detection criteria
-                                person_to_greet = None
+                                # Filter candidates who meet stable detection criteria first
+                                stable_candidates = []
                                 for person in all_recognized_people:
                                     face_id = person['face_id']
                                     
-                                    # Check if this person has been stably detected
                                     if face_id in stable_detections:
                                         detection_time = current_time - stable_detections[face_id]['first_seen']
                                         detection_count = stable_detections[face_id]['count']
                                         
-                                        # Only greet if:
-                                        # 1. Detected for at least 2 seconds (stable)
-                                        # 2. Detected in at least 3 frames (consistent)
-                                        # 3. Not the last person greeted OR enough time has passed
+                                        # Only consider if stably detected
                                         if (detection_time >= stable_detection_required_time and
                                             detection_count >= stable_detection_required_frames):
                                             
-                                            # Check sequential delay
+                                            # Check individual cooldown (15 seconds per person)
                                             if (last_greeted_person != face_id or 
-                                                current_time - last_greet_time >= sequential_greet_delay):
-                                                person_to_greet = person
-                                                logger.info(f"✅ Stable detection confirmed for {person['name']} ({detection_time:.1f}s, {detection_count} frames)")
-                                                break
+                                                current_time - last_greet_time >= 15):
+                                                stable_candidates.append(person)
+                                                logger.debug(f"✅ Stable candidate: {person['name']} ({detection_time:.1f}s, {detection_count} frames, conf: {person['confidence']:.2f})")
                                             else:
-                                                logger.debug(f"⏰ Sequential delay active for {person['name']}")
+                                                logger.debug(f"⏰ Cooldown active for {person['name']} (15s)")
                                         else:
-                                            logger.debug(f"⏳ Waiting for stable detection: {person['name']} ({detection_time:.1f}s/{stable_detection_required_time}s, {detection_count}/{stable_detection_required_frames} frames)")
+                                            logger.debug(f"⏳ Unstable: {person['name']} ({detection_time:.1f}s/{stable_detection_required_time}s, {detection_count}/{stable_detection_required_frames} frames)")
+                                
+                                # Use fairness tracker to select the fairest candidate
+                                person_to_greet = None
+                                if stable_candidates and fairness_tracker:
+                                    try:
+                                        person_to_greet = fairness_tracker.select_fairest_employee(stable_candidates)
+                                        if person_to_greet:
+                                            logger.info(f"⚖️ FAIRNESS SELECTED: {person_to_greet['name']} (fairness score: {person_to_greet.get('fairness_score', 0):.2f})")
+                                    except Exception as e:
+                                        logger.error(f"❌ Fairness selection error: {e}")
+                                        # Fallback to highest confidence if fairness tracker fails
+                                        stable_candidates.sort(key=lambda x: x['confidence'], reverse=True)
+                                        person_to_greet = stable_candidates[0]
+                                        logger.warning(f"⚠️ Fallback to highest confidence: {person_to_greet['name']}")
+                                elif stable_candidates:
+                                    # Fallback to highest confidence if no fairness tracker
+                                    stable_candidates.sort(key=lambda x: x['confidence'], reverse=True)
+                                    person_to_greet = stable_candidates[0]
+                                    logger.info(f"🎯 No fairness tracker, using highest confidence: {person_to_greet['name']}")
                                 
                                 # Greet the selected person if found
                                 if person_to_greet:
                                     try:
-                                        logger.info(f"🎯 Sequential greeting for {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f})")
+                                        selection_type = "FAIRNESS-BASED" if fairness_tracker else "CONFIDENCE-BASED"
+                                        logger.info(f"🎯 Greeting {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f})")
                                         
                                         greeting_result = greeting_orchestrator.greet_employee(
                                             employee_id=person_to_greet['face_id'],
@@ -1290,7 +1363,29 @@ def camera_stream():
                                         )
                                         
                                         if greeting_result:
-                                            logger.info(f"🎤 Greeted {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f}): {greeting_result['greeting_type']}")
+                                            logger.info(f"🎤 Greeted {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f}): {greeting_result['greeting_type']}")
+                                            
+                                            # Record greeting in fairness tracker
+                                            if fairness_tracker:
+                                                try:
+                                                    fairness_tracker.record_greeting(
+                                                        employee_id=person_to_greet['face_id'],
+                                                        employee_name=person_to_greet['name'],
+                                                        confidence=person_to_greet['confidence'],
+                                                        emotion=person_to_greet['emotion']
+                                                    )
+                                                    
+                                                    # Periodic bias reporting (every 10 greetings)
+                                                    greetings_since_bias_report += 1
+                                                    if greetings_since_bias_report >= 10:
+                                                        greetings_since_bias_report = 0
+                                                        try:
+                                                            fairness_tracker.log_bias_report()
+                                                        except Exception as e:
+                                                            logger.error(f"❌ Failed to log bias report: {e}")
+                                                            
+                                                except Exception as e:
+                                                    logger.error(f"❌ Failed to record greeting in fairness tracker: {e}")
                                             
                                             # Update last greeted tracking
                                             last_greeted_person = person_to_greet['face_id']
@@ -1312,7 +1407,7 @@ def camera_stream():
                                                     break
                                         
                                     except Exception as e:
-                                        logger.error(f"❌ Sequential greeting error for {person_to_greet['name']}: {e}")
+                                        logger.error(f"❌ Greeting error for {selection_type} {person_to_greet['name']}: {e}")
                             
                             last_faces = current_faces
                         else:
@@ -2991,6 +3086,460 @@ def get_registration_form_data():
         logger.error(f"Error executing voice command: {e}")
         return jsonify({'error': str(e)}), 500
 
+# ============================================================================
+# PRONUNCIATION SYSTEM API ENDPOINTS
+# ============================================================================
+
+# Advanced Pronunciation System for dynamic pronunciation correction
+try:
+    from services.advanced_pronunciation_system import get_advanced_pronunciation_system
+    pronunciation_system = get_advanced_pronunciation_system()
+    PRONUNCIATION_AVAILABLE = True
+    logger.info("✅ Advanced Pronunciation System available")
+except ImportError as e:
+    pronunciation_system = None
+    PRONUNCIATION_AVAILABLE = False
+    logger.warning(f"⚠️ Advanced Pronunciation System not available: {e}")
+
+# Marathi Devanagari Translator for perfect name pronunciation
+try:
+    from services.marathi_name_translator import get_marathi_translator
+    marathi_translator = get_marathi_translator()
+    MARATHI_TRANSLATOR_AVAILABLE = True
+    logger.info("✅ Marathi Devanagari Translator available")
+except ImportError as e:
+    marathi_translator = None
+    MARATHI_TRANSLATOR_AVAILABLE = False
+    logger.warning(f"⚠️ Marathi Translator not available: {e}")
+
+@app.route('/api/marathi/translate', methods=['POST'])
+def translate_to_marathi():
+    """
+    Translate name to Marathi Devanagari for perfect TTS pronunciation
+    
+    Body: {"name": "Shubham Kambale"}
+    Response: {"original": "Shubham Kambale", "devanagari": "शुभम कांबळे", "confidence": 1.0}
+    """
+    if not MARATHI_TRANSLATOR_AVAILABLE:
+        return jsonify({'error': 'Marathi translator not available'}), 503
+    
+    try:
+        data = request.json
+        if not data or 'name' not in data:
+            return jsonify({'error': 'Name is required'}), 400
+        
+        name = data['name'].strip()
+        if not name:
+            return jsonify({'error': 'Name cannot be empty'}), 400
+        
+        # Translate to Devanagari
+        devanagari, metadata = marathi_translator.translate_full_name(name)
+        
+        return jsonify({
+            'original': name,
+            'devanagari': devanagari,
+            'confidence': metadata['confidence'],
+            'methods': metadata['methods'],
+            'word_count': metadata['word_count'],
+            'changed': devanagari != name
+        })
+        
+    except Exception as e:
+        logger.error(f"Error translating to Marathi: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/marathi/learn', methods=['POST'])
+def learn_marathi_mapping():
+    """
+    Teach the system a new Devanagari name mapping (DYNAMIC LEARNING)
+    
+    This endpoint allows the system to learn new name translations without code changes.
+    
+    Body: {
+        "english": "Gholap",
+        "devanagari": "घोळप"
+    }
+    
+    Or learn from full name:
+    Body: {
+        "english": "Rohit Gholap",
+        "devanagari": "रोहित घोळप"
+    }
+    
+    Response: {
+        "success": true,
+        "learned": {"gholap": "घोळप"},
+        "total_learned": 5,
+        "message": "Learned new Devanagari mapping"
+    }
+    """
+    if not MARATHI_TRANSLATOR_AVAILABLE:
+        return jsonify({'error': 'Marathi translator not available'}), 503
+    
+    try:
+        data = request.json
+        if not data or 'english' not in data or 'devanagari' not in data:
+            return jsonify({'error': 'Both english and devanagari fields are required'}), 400
+        
+        english_name = data['english'].strip()
+        devanagari_name = data['devanagari'].strip()
+        
+        if not english_name or not devanagari_name:
+            return jsonify({'error': 'Names cannot be empty'}), 400
+        
+        # Split into words and learn each mapping
+        english_words = english_name.split()
+        devanagari_words = devanagari_name.split()
+        
+        if len(english_words) != len(devanagari_words):
+            return jsonify({'error': 'English and Devanagari must have same number of words'}), 400
+        
+        learned_mappings = {}
+        for eng, dev in zip(english_words, devanagari_words):
+            if marathi_translator.learn_devanagari_mapping(eng, dev):
+                learned_mappings[eng.lower()] = dev
+        
+        return jsonify({
+            'success': True,
+            'learned': learned_mappings,
+            'total_learned': len(marathi_translator.learned_devanagari),
+            'message': f'Learned {len(learned_mappings)} new Devanagari mapping(s)',
+            'example_usage': f'Next time "{english_name}" will be pronounced as "{devanagari_name}"'
+        })
+        
+    except Exception as e:
+        logger.error(f"Error learning Marathi mapping: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/marathi/stats', methods=['GET'])
+def get_marathi_stats():
+    """
+    Get statistics about Marathi Devanagari system
+    
+    Response: {
+        "static_mappings": 41,
+        "learned_mappings": 5,
+        "cached_translations": 10,
+        "total_known": 56,
+        "coverage": "excellent"
+    }
+    """
+    if not MARATHI_TRANSLATOR_AVAILABLE:
+        return jsonify({'error': 'Marathi translator not available'}), 503
+    
+    try:
+        static_count = len(marathi_translator.devanagari_map)
+        learned_count = len(marathi_translator.learned_devanagari)
+        cached_count = len(marathi_translator.translation_cache)
+        total_count = static_count + learned_count + cached_count
+        
+        # Determine coverage level
+        if learned_count > 20:
+            coverage = "excellent - system has learned many new names"
+        elif learned_count > 10:
+            coverage = "very good - system is learning well"
+        elif learned_count > 5:
+            coverage = "good - system is learning"
+        else:
+            coverage = "base - mostly using pre-configured names"
+        
+        return jsonify({
+            'static_mappings': static_count,
+            'learned_mappings': learned_count,
+            'cached_translations': cached_count,
+            'total_known': total_count,
+            'coverage': coverage,
+            'learning_enabled': True,
+            'translator_type': marathi_translator.translator_type
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting Marathi stats: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/convert', methods=['POST'])
+def convert_pronunciation():
+    """
+    Convert name to phonetic pronunciation
+    
+    Body: {"name": "Shubham Kambale"}
+    Response: {"original": "Shubham Kambale", "phonetic": "Shoo-bham Kam-blay", "confidence": 0.9, "method": "enhanced_pattern"}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        data = request.json
+        if not data or 'name' not in data:
+            return jsonify({'error': 'Name is required'}), 400
+        
+        name = data['name'].strip()
+        if not name:
+            return jsonify({'error': 'Name cannot be empty'}), 400
+        
+        # Get pronunciation result
+        result = pronunciation_system.get_pronunciation(name)
+        
+        return jsonify({
+            'original': result.original,
+            'phonetic': result.phonetic,
+            'confidence': result.confidence,
+            'method': result.method,
+            'applied_rules': result.applied_rules,
+            'needs_verification': result.needs_verification,
+            'changed': result.phonetic != result.original
+        })
+        
+    except Exception as e:
+        logger.error(f"Error converting pronunciation: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/suggestions', methods=['POST'])
+def get_pronunciation_suggestions():
+    """
+    Get multiple pronunciation suggestions for a name
+    
+    Body: {"name": "Yash Amrutkar", "count": 3}
+    Response: {"suggestions": [{"phonetic": "Yush Am-rut-kar", "confidence": 0.9, "method": "enhanced_pattern"}, ...]}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        data = request.json
+        if not data or 'name' not in data:
+            return jsonify({'error': 'Name is required'}), 400
+        
+        name = data['name'].strip()
+        count = data.get('count', 3)
+        
+        if not name:
+            return jsonify({'error': 'Name cannot be empty'}), 400
+        
+        # Get pronunciation suggestions
+        suggestions = pronunciation_system.get_pronunciation_suggestions(name, count)
+        
+        suggestion_data = []
+        for suggestion in suggestions:
+            suggestion_data.append({
+                'original': suggestion.original,
+                'phonetic': suggestion.phonetic,
+                'confidence': suggestion.confidence,
+                'method': suggestion.method,
+                'applied_rules': suggestion.applied_rules,
+                'needs_verification': suggestion.needs_verification
+            })
+        
+        return jsonify({
+            'name': name,
+            'suggestions': suggestion_data,
+            'count': len(suggestion_data)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting pronunciation suggestions: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/feedback', methods=['POST'])
+def add_pronunciation_feedback():
+    """
+    Add user feedback for pronunciation quality and learning
+    
+    Body: {
+        "original": "Shubham Kambale",
+        "attempted": "Shawbhum Campble",
+        "correct": "Shoo-bham Kam-blay",
+        "rating": "good",
+        "notes": "Much better pronunciation"
+    }
+    Response: {"success": true, "message": "Feedback added successfully"}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        data = request.json
+        required_fields = ['original', 'attempted', 'correct', 'rating']
+        
+        if not data or not all(field in data for field in required_fields):
+            return jsonify({'error': f'Required fields: {required_fields}'}), 400
+        
+        original = data['original'].strip()
+        attempted = data['attempted'].strip()
+        correct = data['correct'].strip()
+        rating = data['rating'].lower()
+        notes = data.get('notes', '').strip()
+        
+        # Validate rating
+        valid_ratings = ['perfect', 'good', 'poor', 'terrible']
+        if rating not in valid_ratings:
+            return jsonify({'error': f'Rating must be one of: {valid_ratings}'}), 400
+        
+        # Add feedback to system
+        pronunciation_system.add_user_feedback(
+            original=original,
+            attempted_phonetic=attempted,
+            correct_phonetic=correct,
+            rating=rating,
+            notes=notes if notes else None
+        )
+        
+        logger.info(f"📝 Pronunciation feedback added: '{original}' rated '{rating}'")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Feedback added successfully',
+            'learned': rating in ['perfect', 'good']
+        })
+        
+    except Exception as e:
+        logger.error(f"Error adding pronunciation feedback: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/corrections', methods=['GET'])
+def get_pronunciation_corrections():
+    """
+    Get all user corrections
+    
+    Response: {"corrections": {"shubham kambale": "Shoo-bham Kam-blay", ...}, "count": 25}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        return jsonify({
+            'corrections': pronunciation_system.user_corrections,
+            'count': len(pronunciation_system.user_corrections)
+        })
+        
+    except Exception as e:
+        logger.error(f"Error getting pronunciation corrections: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/corrections', methods=['DELETE'])
+def clear_pronunciation_corrections():
+    """
+    Clear all user corrections (admin function)
+    
+    Response: {"success": true, "message": "All corrections cleared", "cleared_count": 25}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        cleared_count = len(pronunciation_system.user_corrections)
+        pronunciation_system.user_corrections.clear()
+        pronunciation_system._save_json(pronunciation_system.corrections_file, {})
+        
+        logger.info(f"🗑️ Cleared {cleared_count} pronunciation corrections")
+        
+        return jsonify({
+            'success': True,
+            'message': 'All corrections cleared',
+            'cleared_count': cleared_count
+        })
+        
+    except Exception as e:
+        logger.error(f"Error clearing pronunciation corrections: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/stats', methods=['GET'])
+def get_pronunciation_stats():
+    """
+    Get pronunciation system statistics and performance metrics
+    
+    Response: {
+        "conversion_stats": {"user_correction": 15, "static_mapping": 8, ...},
+        "user_corrections_count": 25,
+        "feedback_entries_count": 45,
+        ...
+    }
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        stats = pronunciation_system.get_system_statistics()
+        return jsonify(stats)
+        
+    except Exception as e:
+        logger.error(f"Error getting pronunciation stats: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/pronunciation/test', methods=['POST'])
+def test_pronunciation():
+    """
+    Test pronunciation system with problematic names
+    
+    Body: {"names": ["Shubham Kambale", "Yash Amrutkar"]} (optional, uses defaults if not provided)
+    Response: {"test_results": [...], "summary": {...}}
+    """
+    if not PRONUNCIATION_AVAILABLE:
+        return jsonify({'error': 'Pronunciation system not available'}), 503
+    
+    try:
+        data = request.json or {}
+        test_names = data.get('names', [
+            'Shubham Kambale',
+            'Yash Amrutkar', 
+            'Prabhuraj Dhondge',
+            'Kunal Mane',
+            'Rushikesh Bairagi',
+            'Tejas Patil',
+            'Soham Jadhav',
+            'Vedant Rajankar',
+            'Akshay Kulkarni',
+            'Vishal Meshram'
+        ])
+        
+        test_results = []
+        confidence_sum = 0.0
+        high_confidence_count = 0
+        
+        for name in test_names:
+            result = pronunciation_system.get_pronunciation(name)
+            
+            test_result = {
+                'name': name,
+                'original': result.original,
+                'phonetic': result.phonetic,
+                'confidence': result.confidence,
+                'method': result.method,
+                'applied_rules': result.applied_rules,
+                'needs_verification': result.needs_verification,
+                'changed': result.phonetic != result.original
+            }
+            
+            test_results.append(test_result)
+            confidence_sum += result.confidence
+            
+            if result.confidence >= 0.8:
+                high_confidence_count += 1
+        
+        # Calculate summary statistics
+        avg_confidence = confidence_sum / len(test_names) if test_names else 0
+        high_conf_percentage = (high_confidence_count / len(test_names) * 100) if test_names else 0
+        
+        summary = {
+            'total_names_tested': len(test_names),
+            'average_confidence': round(avg_confidence, 2),
+            'high_confidence_count': high_confidence_count,
+            'high_confidence_percentage': round(high_conf_percentage, 1),
+            'system_health': 'excellent' if avg_confidence >= 0.8 else 
+                           'good' if avg_confidence >= 0.6 else 
+                           'needs_improvement'
+        }
+        
+        return jsonify({
+            'test_results': test_results,
+            'summary': summary,
+            'timestamp': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        logger.error(f"Error testing pronunciation: {e}")
+        return jsonify({'error': str(e)}), 500
+
 # Voice commands and conversation stats endpoints removed
 
 if __name__ == '__main__':
@@ -3046,21 +3595,7 @@ if __name__ == '__main__':
     print("="*80)
     print("🎉 READY TO PROCESS! Upload images/videos and experience the BEST face recognition!")
     print("="*80)
-    
-    # Auto-cleanup old voice cache files
-    print("\n🧹 Running voice cache cleanup...")
-    try:
-        from services.voice_cache_cleanup import auto_cleanup_on_startup
-        cleanup_stats = auto_cleanup_on_startup(retention_days=7)  # Keep files for 7 days
-        
-        if cleanup_stats['deleted_folders'] > 0:
-            print(f"✅ Cleaned up {cleanup_stats['deleted_folders']} old cache folders")
-            print(f"   Freed {cleanup_stats['space_freed_mb']} MB of disk space")
-        else:
-            print(f"✅ Voice cache is clean (keeping files from last 7 days)")
-    except Exception as e:
-        print(f"⚠️  Voice cache cleanup skipped: {e}")
-    
+    print("✅ Voice cache cleanup: Configured (runs daily at 2:00 AM via cron)")
     print("="*80)
     
     # Run the Flask app

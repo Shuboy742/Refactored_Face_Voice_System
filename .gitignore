@@ -56,13 +56,22 @@ setup_log.txt
 
 # Environment files (keep .env template, exclude actual .env)
 .env
+.env.local
+.env.production
 env_file
+
+# API Keys and sensitive data (IMPORTANT - NEVER COMMIT)
+*API_KEY*
+*api_key*
+*.key
 
 # Database files (exclude generated databases)
 *.db
 *.sqlite
 *.sqlite3
 data/greeting_state.json
+data/fairness_tracking.json
+data/learned_devanagari_mappings.json
 
 # Keep enrolled faces metadata
 !enrolled_faces/metadata.json
@@ -105,6 +114,11 @@ outputs/voice/final_pronunciation/
 outputs/voice/voice_tests/
 outputs/voice/new_voice_test/
 outputs/voice/cache_*.mp3
+outputs/voice/speech_*.mp3
+
+# Sarvam AI generated files
+outputs/voice/*_*.mp3
+outputs/voice/test_*.mp3
 
 # Exclude temporary documentation files
 *_SUMMARY.txt

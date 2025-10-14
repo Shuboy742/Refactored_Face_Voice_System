@@ -1,6 +1,7 @@
 """
 ElevenLabs Voice Assistant - Fast, High-Quality TTS
 Uses Ayesha - Energetic Indian Voice for natural greetings
+Supports descriptive voice control with natural language prompts
 Optimized for low latency and production use
 """
 
@@ -9,8 +10,16 @@ import logging
 import requests
 from pathlib import Path
 from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Tuple
 import hashlib
+
+# Import voice description mapper
+try:
+    from .voice_description_mapper import get_voice_description_mapper, VOICE_DESCRIPTIONS
+    VOICE_DESCRIPTION_AVAILABLE = True
+except ImportError as e:
+    logger.warning(f"⚠️ Voice description mapper not available: {e}")
+    VOICE_DESCRIPTION_AVAILABLE = False
 
 # Audio playback
 try:
@@ -152,15 +161,17 @@ class ElevenLabsVoiceAssistant:
                        text: str,
                        output_file: str,
                        emotion: str = "neutral",
-                       model_id: str = "eleven_multilingual_v2") -> bool:
+                       model_id: str = "eleven_multilingual_v2",
+                       voice_description: Optional[str] = None) -> bool:
         """
-        Generate speech using ElevenLabs TTS API
+        Generate speech using ElevenLabs API with optional descriptive voice control
         
         Args:
             text: Text to convert to speech
             output_file: Output file path
-            emotion: Emotion for voice modulation
-            model_id: ElevenLabs model ID (default: eleven_multilingual_v2)
+            emotion: Emotion for voice settings adjustment (used if no voice_description)
+            model_id: ElevenLabs model ID (overridden if voice_description used)
+            voice_description: Natural language description of desired voice characteristics
             
         Returns:
             True if successful, False otherwise
@@ -172,21 +183,29 @@ class ElevenLabsVoiceAssistant:
         try:
             logger.debug(f"🎤 Generating with ElevenLabs (Ayesha): {text[:50]}...")
             
-            # Get emotion-aware voice settings
-            voice_settings = self._get_voice_settings(emotion)
-            
-            # Prepare request payload
-            # Add style parameter for more energetic, cheerful delivery
-            payload = {
-                "text": text,
-                "model_id": model_id,
-                "voice_settings": {
-                    **voice_settings,
-                    "style": 0.3,  # Add expressiveness (0-1, higher = more expressive)
-                    "use_speaker_boost": True  # Enhance voice clarity and energy
-                },
-                "output_format": "mp3_44100_128"  # High quality MP3
-            }
+            # Choose voice generation method: Descriptive or Emotion-based
+            if voice_description and VOICE_DESCRIPTION_AVAILABLE:
+                # Use descriptive voice control
+                logger.debug(f"🎭 Using descriptive voice control: {voice_description}")
+                voice_mapper = get_voice_description_mapper()
+                processed_text, payload = voice_mapper.create_voice_prompt(text, voice_description)
+            else:
+                # Use traditional emotion-based voice settings
+                logger.debug(f"🎵 Using emotion-based voice control: {emotion}")
+                voice_settings = self._get_voice_settings(emotion)
+                
+                # Prepare request payload
+                # Add style parameter for more energetic, cheerful delivery
+                payload = {
+                    "text": text,
+                    "model_id": model_id,
+                    "voice_settings": {
+                        **voice_settings,
+                        "style": 0.3,  # Add expressiveness (0-1, higher = more expressive)
+                        "use_speaker_boost": True  # Enhance voice clarity and energy
+                    },
+                    "output_format": "mp3_44100_128"  # High quality MP3
+                }
             
             # Make API request with streaming
             response = requests.post(
@@ -223,17 +242,19 @@ class ElevenLabsVoiceAssistant:
                          employee_name: str,
                          emotion: str = "neutral",
                          play_audio: bool = True,
-                         use_cache: bool = True) -> Optional[str]:
+                         use_cache: bool = True,
+                         voice_description: Optional[str] = None) -> Optional[str]:
         """
-        Generate and optionally play greeting audio
+        Generate and optionally play greeting audio with optional descriptive voice control
         
         Args:
             text: Greeting text
             employee_id: Employee ID
             employee_name: Employee name
-            emotion: Detected emotion for voice modulation
+            emotion: Detected emotion for voice modulation (used if no voice_description)
             play_audio: Whether to play audio immediately
             use_cache: Whether to use cached audio for repeated greetings
+            voice_description: Natural language description of desired voice characteristics
             
         Returns:
             Path to generated audio file or None if failed
@@ -262,7 +283,8 @@ class ElevenLabsVoiceAssistant:
             success = self.generate_speech(
                 text=text,
                 output_file=output_file,
-                emotion=emotion
+                emotion=emotion,
+                voice_description=voice_description
             )
             
             if not success:
@@ -296,17 +318,19 @@ class ElevenLabsVoiceAssistant:
     def speak(self, 
              text: str,
              emotion: str = "neutral",
-             play: bool = True) -> Optional[str]:
+             play: bool = True,
+             voice_description: Optional[str] = None) -> Optional[str]:
         """
-        Speak text with emotion-aware voice (compatible with existing interface)
+        Generate and optionally play speech with optional descriptive voice control
         
         Args:
             text: Text to speak
-            emotion: Emotion for voice modulation
-            play: Whether to play audio immediately
+            emotion: Emotion for voice adjustment (used if no voice_description)
+            play: Whether to play the audio immediately
+            voice_description: Natural language description of desired voice characteristics
             
         Returns:
-            Path to audio file or None if failed
+            Path to generated audio file or None if failed
         """
         # Generate with generic ID for non-employee speech
         timestamp = datetime.now().strftime('%H%M%S%f')
@@ -316,7 +340,8 @@ class ElevenLabsVoiceAssistant:
         success = self.generate_speech(
             text=text,
             output_file=output_file,
-            emotion=emotion
+            emotion=emotion,
+            voice_description=voice_description
         )
         
         if not success:
@@ -330,6 +355,34 @@ class ElevenLabsVoiceAssistant:
                 logger.error(f"❌ Audio playback failed: {e}")
         
         return output_file
+    
+    def speak_with_preset(self, 
+                         text: str, 
+                         preset: str = "indian_female_energetic",
+                         play: bool = True) -> Optional[str]:
+        """
+        Generate speech using predefined voice description presets
+        
+        Args:
+            text: Text to speak
+            preset: Predefined voice preset (see VOICE_DESCRIPTIONS)
+            play: Whether to play the audio immediately
+            
+        Returns:
+            Path to generated audio file or None if failed
+        """
+        if not VOICE_DESCRIPTION_AVAILABLE:
+            logger.warning("⚠️ Voice description not available, falling back to emotion-based")
+            return self.speak(text, emotion="energetic", play=play)
+        
+        # Get predefined description
+        description = VOICE_DESCRIPTIONS.get(preset)
+        if not description:
+            logger.warning(f"⚠️ Unknown voice preset '{preset}', using default")
+            description = VOICE_DESCRIPTIONS["indian_female_energetic"]
+        
+        logger.info(f"🎭 Using voice preset: {preset}")
+        return self.speak(text, voice_description=description, play=play)
     
     def play_audio(self, audio_file: str):
         """
