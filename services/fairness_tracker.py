@@ -210,8 +210,8 @@ class EmployeeFairnessTracker:
         for candidate in candidates:
             base_confidence = candidate["confidence"]
             
-            # Skip if confidence too low (accuracy threshold)
-            if base_confidence < 0.6:
+            # Skip if confidence too low (accuracy threshold) - increased to match recognition threshold
+            if base_confidence < 0.75:
                 logger.debug(f"❌ Skipping {candidate['name']} - confidence too low ({base_confidence:.2f})")
                 continue
             
@@ -224,7 +224,7 @@ class EmployeeFairnessTracker:
             })
         
         if not scored_candidates:
-            logger.debug("❌ No candidates passed confidence threshold (0.6)")
+            logger.debug("❌ No candidates passed confidence threshold (0.75)")
             return None
         
         # Sort by fairness score (highest first)

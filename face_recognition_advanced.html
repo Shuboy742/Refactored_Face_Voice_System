@@ -307,6 +307,563 @@
             font-size: 1.2em;
         }
         
+        /* AI Agent Styles - Futuristic Design */
+        .ai-agent-container {
+            position: relative;
+            min-height: 600px;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            box-shadow: 0 0 50px rgba(0, 150, 255, 0.3);
+        }
+        
+        .ai-agent-main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            z-index: 10;
+        }
+        
+        .ai-agent-avatar {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotateX(0deg); }
+            50% { transform: translateY(-15px) rotateX(2deg); }
+        }
+        
+        .agent-body {
+            position: absolute;
+            width: 180px;
+            height: 280px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 20px;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 
+                0 20px 40px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.8),
+                0 0 30px rgba(0, 150, 255, 0.4);
+            z-index: 3;
+            border: 2px solid rgba(0, 150, 255, 0.3);
+        }
+        
+        .agent-head {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            border-radius: 50%;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 
+                0 15px 30px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8),
+                0 0 20px rgba(0, 150, 255, 0.3);
+            z-index: 4;
+            border: 2px solid rgba(0, 150, 255, 0.3);
+        }
+        
+        .agent-screen {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 60px;
+            background: linear-gradient(135deg, #0066ff, #00aaff);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                inset 0 2px 4px rgba(0,0,0,0.3),
+                0 0 15px rgba(0, 150, 255, 0.6);
+            animation: screenGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes screenGlow {
+            0% { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 0 15px rgba(0, 150, 255, 0.6); }
+            100% { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 0 25px rgba(0, 150, 255, 0.8); }
+        }
+        
+        .screen-text {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            animation: textPulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes textPulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+        
+        .agent-eyes {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .eye {
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, #00aaff, #0066ff);
+            border-radius: 50%;
+            animation: blink 4s infinite;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.6);
+        }
+        
+        @keyframes blink {
+            0%, 90%, 100% { height: 12px; }
+            95% { height: 2px; }
+        }
+        
+        .agent-mouth {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 8px;
+            background: linear-gradient(90deg, #00aaff, #0066ff);
+            border-radius: 0 0 15px 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 8px rgba(0, 150, 255, 0.5);
+        }
+        
+        .agent-mouth.talking {
+            animation: talk 0.5s infinite alternate;
+        }
+        
+        @keyframes talk {
+            0% { height: 8px; width: 30px; }
+            100% { height: 15px; width: 35px; }
+        }
+        
+        .agent-antenna {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 30px;
+            background: linear-gradient(180deg, #00aaff, #0066ff);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.6);
+        }
+        
+        .antenna-tip {
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background: #00aaff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(0, 150, 255, 0.8);
+            animation: antennaGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes antennaGlow {
+            0% { box-shadow: 0 0 15px rgba(0, 150, 255, 0.8); }
+            100% { box-shadow: 0 0 25px rgba(0, 150, 255, 1); }
+        }
+        
+        .agent-chest-panel {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 80px;
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 150, 255, 0.3);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .chest-display {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 25px;
+            background: linear-gradient(90deg, #00aaff, #0066ff);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+        }
+        
+        .chest-lights {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .chest-light {
+            width: 8px;
+            height: 8px;
+            background: #00aaff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(0, 150, 255, 0.6);
+            animation: chestLight 2s ease-in-out infinite;
+        }
+        
+        .chest-light:nth-child(1) { animation-delay: 0s; }
+        .chest-light:nth-child(2) { animation-delay: 0.3s; }
+        .chest-light:nth-child(3) { animation-delay: 0.6s; }
+        .chest-light:nth-child(4) { animation-delay: 0.9s; }
+        .chest-light:nth-child(5) { animation-delay: 1.2s; }
+        
+        @keyframes chestLight {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        .agent-arms {
+            position: absolute;
+            top: 100px;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            z-index: 2;
+        }
+        
+        .arm {
+            position: absolute;
+            width: 40px;
+            height: 120px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 20px;
+            box-shadow: 
+                0 10px 20px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 1px solid rgba(0, 150, 255, 0.3);
+        }
+        
+        .arm-left {
+            left: 20px;
+            animation: armSway 3s ease-in-out infinite;
+        }
+        
+        .arm-right {
+            right: 20px;
+            animation: armSway 3s ease-in-out infinite reverse;
+        }
+        
+        @keyframes armSway {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(5deg); }
+        }
+        
+        .arm-joint {
+            position: absolute;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(145deg, #00aaff, #0066ff);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.6);
+        }
+        
+        .agent-base {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 40px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border-radius: 20px;
+            box-shadow: 
+                0 10px 20px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 1px solid rgba(0, 150, 255, 0.3);
+        }
+        
+        .base-lights {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 160px;
+            height: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .base-light {
+            width: 6px;
+            height: 6px;
+            background: #00aaff;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(0, 150, 255, 0.6);
+            animation: baseLight 1.5s ease-in-out infinite;
+        }
+        
+        .base-light:nth-child(1) { animation-delay: 0s; }
+        .base-light:nth-child(2) { animation-delay: 0.2s; }
+        .base-light:nth-child(3) { animation-delay: 0.4s; }
+        .base-light:nth-child(4) { animation-delay: 0.6s; }
+        .base-light:nth-child(5) { animation-delay: 0.8s; }
+        .base-light:nth-child(6) { animation-delay: 1.0s; }
+        .base-light:nth-child(7) { animation-delay: 1.2s; }
+        
+        @keyframes baseLight {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+        
+        .speech-bubble {
+            position: relative;
+            background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(240,248,255,0.95));
+            padding: 20px 30px;
+            border-radius: 20px;
+            box-shadow: 
+                0 10px 30px rgba(0,0,0,0.3),
+                0 0 20px rgba(0, 150, 255, 0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            max-width: 400px;
+            animation: bubbleFloat 2s ease-in-out infinite;
+            border: 1px solid rgba(0, 150, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        @keyframes bubbleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        
+        .speech-text {
+            font-size: 18px;
+            color: #1a1a2e;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.4;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+        }
+        
+        .speech-tail {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 15px solid rgba(255,255,255,0.95);
+        }
+        
+        .agent-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: linear-gradient(145deg, rgba(0, 150, 255, 0.1), rgba(0, 100, 200, 0.1));
+            padding: 15px 25px;
+            border-radius: 25px;
+            backdrop-filter: blur(15px);
+            box-shadow: 
+                0 5px 15px rgba(0,0,0,0.2),
+                0 0 20px rgba(0, 150, 255, 0.3),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+            border: 1px solid rgba(0, 150, 255, 0.3);
+        }
+        
+        .status-icon {
+            font-size: 24px;
+            animation: pulse 2s infinite;
+            filter: drop-shadow(0 0 5px rgba(0, 150, 255, 0.6));
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status-text {
+            font-size: 16px;
+            color: #ffffff;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .mini-camera-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 20;
+        }
+        
+        .mini-camera-frame {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            overflow: hidden;
+        }
+        
+        .camera-indicator {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,0,0,0.8);
+            padding: 4px 8px;
+            border-radius: 12px;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .recording-dot {
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            animation: recordingBlink 1s infinite;
+        }
+        
+        @keyframes recordingBlink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .camera-controls {
+            display: flex;
+            justify-content: space-around;
+            padding: 8px;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .mini-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        .mini-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .mini-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .floating-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            animation: floatUp 6s infinite linear;
+        }
+        
+        .particle-1 {
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .particle-2 {
+            left: 20%;
+            animation-delay: 1s;
+        }
+        
+        .particle-3 {
+            left: 30%;
+            animation-delay: 2s;
+        }
+        
+        .particle-4 {
+            left: 70%;
+            animation-delay: 3s;
+        }
+        
+        .particle-5 {
+            left: 80%;
+            animation-delay: 4s;
+        }
+        
+        .particle-6 {
+            left: 90%;
+            animation-delay: 5s;
+        }
+        
+        @keyframes floatUp {
+            0% {
+                bottom: -10px;
+                opacity: 0;
+                transform: translateX(0px);
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                bottom: 100%;
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+        
         .feature-list {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -928,41 +1485,124 @@
         
         <!-- Live Camera Tab -->
         <div id="camera" class="tab-content">
-            <div class="section">
-                <h2>📹 Real-time Camera Processing</h2>
-                
-                <!-- Camera Status -->
-                <div id="cameraStatus" style="margin-bottom: 20px; padding: 15px; border-radius: 10px; text-align: center; font-weight: bold;">
+            <div class="ai-agent-container">
+                <!-- Camera Status (Hidden) -->
+                <div id="cameraStatus" style="display: none;">
                     📷 Ready to start camera
                 </div>
                 
-                <!-- Camera Preview -->
-                <div class="camera-preview" id="cameraPreview" style="text-align: center; background: #f0f0f0; border-radius: 15px; padding: 20px; min-height: 400px; display: flex; align-items: center; justify-content: center;">
-                    <div style="color: #666; font-size: 18px;">
-                        📷 Click "Start Camera" to begin live face recognition
+                <!-- Main AI Agent Interface -->
+                <div class="ai-agent-main">
+                    <!-- AI Agent Avatar -->
+                    <div class="ai-agent-avatar">
+                        <!-- Antenna -->
+                        <div class="agent-antenna">
+                            <div class="antenna-tip"></div>
+                        </div>
+                        
+                        <!-- Head with Screen -->
+                        <div class="agent-head" id="agentFace">
+                            <div class="agent-screen">
+                                <div class="screen-text" id="screenText">AI</div>
+                            </div>
+                            <div class="agent-eyes">
+                                <div class="eye left-eye"></div>
+                                <div class="eye right-eye"></div>
+                            </div>
+                            <div class="agent-mouth" id="agentMouth"></div>
+                        </div>
+                        
+                        <!-- Body -->
+                        <div class="agent-body">
+                            <div class="agent-chest-panel">
+                                <div class="chest-display">AGENT</div>
+                                <div class="chest-lights">
+                                    <div class="chest-light"></div>
+                                    <div class="chest-light"></div>
+                                    <div class="chest-light"></div>
+                                    <div class="chest-light"></div>
+                                    <div class="chest-light"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Arms -->
+                        <div class="agent-arms">
+                            <div class="arm arm-left">
+                                <div class="arm-joint"></div>
+                            </div>
+                            <div class="arm arm-right">
+                                <div class="arm-joint"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Base -->
+                        <div class="agent-base">
+                            <div class="base-lights">
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                                <div class="base-light"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- AI Agent Speech Bubble -->
+                    <div class="speech-bubble" id="speechBubble">
+                        <div class="speech-text" id="speechText">
+                            Namaste! I'm Anushka, your AI assistant. Let me recognize you... 👋
+                        </div>
+                        <div class="speech-tail"></div>
+                    </div>
+                    
+                    <!-- Agent Status -->
+                    <div class="agent-status" id="agentStatus">
+                        <div class="status-icon">👁️</div>
+                        <div class="status-text">Looking for faces...</div>
                     </div>
                 </div>
                 
-                <!-- Camera Controls -->
-                <div style="margin-top: 20px; text-align: center;">
-                    <button id="startCameraBtn" class="btn" onclick="startCamera()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin-right: 10px;">📷 Start Camera</button>
-                    <button id="stopCameraBtn" class="btn btn-secondary" onclick="stopCamera()" disabled>⏹️ Stop Camera</button>
+                <!-- Mini Camera Preview (Top Right) -->
+                <div class="mini-camera-container" id="miniCameraContainer">
+                    <div class="mini-camera-frame">
+                        <img id="miniCameraFeed" 
+                             src="" 
+                             alt="Live camera feed"
+                             style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">
+                        <div class="camera-indicator" id="cameraIndicator">
+                            <div style="display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.9); color: #333; padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: bold;">
+                                <span>📷</span>
+                                <span>Start Camera</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="camera-controls">
+                        <button id="startCameraBtn" class="mini-btn" onclick="startCamera()" title="Start Camera">
+                            <span>📷</span>
+                        </button>
+                        <button id="stopCameraBtn" class="mini-btn" onclick="stopCamera()" disabled title="Stop Camera">
+                            <span>⏹️</span>
+                        </button>
+                    </div>
                 </div>
                 
-                <!-- Camera Info -->
-                <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 10px;">
-                    <h4>📋 Camera Instructions:</h4>
-                    <ul style="text-align: left; margin: 10px 0;">
-                        <li>Ensure your laptop camera is not being used by other applications</li>
-                        <li>Allow camera permissions when prompted by your browser</li>
-                        <li>Position faces clearly in front of the camera for best recognition</li>
-                        <li>Enrolled faces will be recognized and labeled in real-time</li>
-                        <li>Green boxes indicate recognized faces, red boxes indicate unknown faces</li>
-                    </ul>
-                </div>
+                <!-- Recognition Results (Hidden) -->
+                <div id="cameraResults" style="display: none;"></div>
                 
-                <!-- Recognition Results -->
-                <div id="cameraResults" style="margin-top: 20px;"></div>
+                <!-- Agent Animation Controls -->
+                <div class="agent-animations">
+                    <div class="floating-particles" id="floatingParticles">
+                        <div class="particle particle-1"></div>
+                        <div class="particle particle-2"></div>
+                        <div class="particle particle-3"></div>
+                        <div class="particle particle-4"></div>
+                        <div class="particle particle-5"></div>
+                        <div class="particle particle-6"></div>
+                    </div>
+                </div>
             </div>
         </div>
         
@@ -1855,6 +2495,11 @@
                             console.log(`🔊 New greeting detected for employee ${latestGreeting.employee_id}`);
                             console.log(`   Audio URL: ${latestGreeting.audio_url}`);
                             
+                            // Update AI agent for greeting
+                            updateAgentStatus('🎤 Greeting employee...', 'greeting');
+                            updateSpeechBubble(`Namaste! Welcome, ${latestGreeting.employee_name || 'Friend'}! 👋`);
+                            animateAgentGreeting();
+                            
                             // Play the audio
                             const audio = new Audio(latestGreeting.audio_url);
                             audio.volume = 1.0; // Full volume
@@ -1864,12 +2509,23 @@
                                     console.log('✅ Playing Sulafat voice greeting!');
                                     // Show notification
                                     showMessage(`🎤 Greeting Employee ${latestGreeting.employee_id}`, 'success');
+                                    
+                                    // Reset agent status after greeting
+                                    setTimeout(() => {
+                                        updateAgentStatus('👁️ Looking for faces...', 'scanning');
+                                        updateSpeechBubble('Namaste! I\'m Anushka, your AI assistant. Let me recognize you... 👋');
+                                    }, 4000);
                                 })
                                 .catch(err => {
                                     console.log('⚠️ Audio autoplay blocked:', err);
                                     console.log('   User interaction may be needed for autoplay');
                                     // Show manual play option
                                     showMessage('🔊 Click anywhere to enable audio', 'info');
+                                    
+                                    // Reset agent status on error
+                                    setTimeout(() => {
+                                        updateAgentStatus('👁️ Looking for faces...', 'scanning');
+                                    }, 2000);
                                 });
                         }
                     }
@@ -1973,21 +2629,31 @@
                     console.log('✅ Voice greeting auto-play enabled');
                     
                     
-                    // Display camera stream
-                    document.getElementById('cameraPreview').innerHTML = `
-                        <img src="/api/camera/stream?t=${Date.now()}" 
-                             style="width: 100%; max-width: 800px; height: auto; border-radius: 15px; border: 3px solid #4ECDC4;"
-                             alt="Live camera feed"
-                             onload="this.style.opacity = '1';"
-                             onerror="handleCameraError(this)"
-                             style="opacity: 0; transition: opacity 0.5s;">
-                        <div style="margin-top: 15px; color: #4ECDC4; font-weight: bold; font-size: 16px;">
-                            🔴 LIVE - Real-time Face Recognition Active
-                        </div>
-                        <div style="margin-top: 10px; color: #666; font-size: 14px;">
-                            Recognized faces will appear with green boxes and names
-                        </div>
-                    `;
+                    // Display camera stream in mini camera
+                    const miniCameraFeed = document.getElementById('miniCameraFeed');
+                    const cameraIndicator = document.getElementById('cameraIndicator');
+                    if (miniCameraFeed) {
+                        miniCameraFeed.src = `/api/camera/stream?t=${Date.now()}`;
+                        miniCameraFeed.onload = function() {
+                            this.style.opacity = '1';
+                        };
+                        miniCameraFeed.onerror = function() {
+                            handleCameraError(this);
+                        };
+                        miniCameraFeed.style.opacity = '0';
+                        miniCameraFeed.style.transition = 'opacity 0.5s';
+                    }
+                    
+                    // Update camera indicator to show LIVE
+                    if (cameraIndicator) {
+                        cameraIndicator.innerHTML = `
+                            <div class="recording-dot"></div>
+                            <span>LIVE</span>
+                        `;
+                    }
+                    
+                    // Update AI agent status
+                    updateAgentStatus('👁️ Looking for faces...', 'scanning');
                     
                     showMessage('✅ Camera started successfully! Face recognition is now active.', 'success');
                     
@@ -2207,12 +2873,25 @@
                     // Update status
                     updateCameraStatus('Camera stopped - Ready to start again', false, false);
                     
-                    // Clear camera preview
-                    document.getElementById('cameraPreview').innerHTML = `
-                        <div style="color: #666; font-size: 18px;">
-                            📷 Camera stopped - Click "Start Camera" to begin live recognition
-                        </div>
-                    `;
+                    // Show start camera message in mini camera
+                    const miniCameraFeed = document.getElementById('miniCameraFeed');
+                    const cameraIndicator = document.querySelector('.camera-indicator');
+                    if (miniCameraFeed) {
+                        miniCameraFeed.src = '';
+                        miniCameraFeed.style.opacity = '0';
+                        miniCameraFeed.alt = 'Camera stopped - Click start to begin';
+                    }
+                    if (cameraIndicator) {
+                        cameraIndicator.innerHTML = `
+                            <div style="display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.9); color: #333; padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: bold;">
+                                <span>📷</span>
+                                <span>Start Camera</span>
+                            </div>
+                        `;
+                    }
+                    
+                    // Update AI agent status
+                    updateAgentStatus('👁️ Camera stopped - Click start', 'idle');
                     
                     // Clear results
                     document.getElementById('cameraResults').innerHTML = '';
@@ -2241,18 +2920,101 @@
         
         function handleCameraError(img) {
             updateCameraStatus('Camera stream error - Connection lost', true);
-            img.parentElement.innerHTML = `
-                <div style="color: #c62828; font-size: 16px; text-align: center;">
-                    ❌ Camera Stream Lost<br>
-                    <span style="font-size: 14px; color: #666;">The camera stream was interrupted</span><br>
-                    <button class="btn btn-secondary" onclick="startCamera()" style="margin-top: 15px;">
-                        🔄 Restart Camera
-                    </button>
-                </div>
-            `;
+            
+            // Show proper message in mini camera
+            const cameraIndicator = document.querySelector('.camera-indicator');
+            if (cameraIndicator) {
+                cameraIndicator.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.9); color: #333; padding: 4px 8px; border-radius: 12px; font-size: 10px; font-weight: bold;">
+                        <span>📷</span>
+                        <span>Start Camera</span>
+                    </div>
+                `;
+            }
+            
+            // Update AI agent status
+            updateAgentStatus('👁️ Camera stopped - Click start', 'idle');
             cameraActive = false;
             document.getElementById('startCameraBtn').disabled = false;
             document.getElementById('stopCameraBtn').disabled = true;
+        }
+        
+        // AI Agent Interface Functions
+        function updateAgentStatus(message, state) {
+            const statusIcon = document.querySelector('.status-icon');
+            const statusText = document.querySelector('.status-text');
+            const agentMouth = document.getElementById('agentMouth');
+            const speechText = document.getElementById('speechText');
+            
+            if (statusIcon && statusText) {
+                statusText.textContent = message;
+                
+                // Update icon based on state
+                switch(state) {
+                    case 'scanning':
+                        statusIcon.textContent = '👁️';
+                        statusIcon.style.animation = 'pulse 2s infinite';
+                        break;
+                    case 'recognizing':
+                        statusIcon.textContent = '🔍';
+                        statusIcon.style.animation = 'pulse 1s infinite';
+                        break;
+                    case 'greeting':
+                        statusIcon.textContent = '🎤';
+                        statusIcon.style.animation = 'pulse 0.5s infinite';
+                        if (agentMouth) agentMouth.classList.add('talking');
+                        break;
+                    case 'idle':
+                        statusIcon.textContent = '👁️';
+                        statusIcon.style.animation = 'pulse 2s infinite';
+                        if (agentMouth) agentMouth.classList.remove('talking');
+                        break;
+                    case 'error':
+                        statusIcon.textContent = '❌';
+                        statusIcon.style.animation = 'none';
+                        break;
+                }
+            }
+        }
+        
+        function updateSpeechBubble(message) {
+            const speechText = document.getElementById('speechText');
+            const screenText = document.getElementById('screenText');
+            if (speechText) {
+                speechText.textContent = message;
+            }
+            if (screenText) {
+                // Update screen with short status
+                if (message.includes('recognize')) screenText.textContent = 'SCAN';
+                else if (message.includes('greeting')) screenText.textContent = 'TALK';
+                else if (message.includes('error')) screenText.textContent = 'ERR';
+                else screenText.textContent = 'AI';
+            }
+        }
+        
+        function animateAgentGreeting() {
+            const agentFace = document.getElementById('agentFace');
+            const agentMouth = document.getElementById('agentMouth');
+            
+            if (agentFace && agentMouth) {
+                // Add greeting animation
+                agentFace.style.animation = 'float 0.5s ease-in-out 3';
+                agentMouth.classList.add('talking');
+                
+                // Remove talking animation after 3 seconds
+                setTimeout(() => {
+                    agentMouth.classList.remove('talking');
+                }, 3000);
+            }
+        }
+        
+        function autoStartCamera() {
+            // Auto-start camera when entering camera tab
+            setTimeout(() => {
+                if (!cameraActive) {
+                    startCamera();
+                }
+            }, 1000);
         }
         
         // Analytics functionality
@@ -2677,6 +3439,10 @@
             // Add active class to clicked nav tab
             event.target.classList.add('active');
             
+            // Auto-start camera when entering camera tab
+            if (tabName === 'camera') {
+                autoStartCamera();
+            }
         }
         
         

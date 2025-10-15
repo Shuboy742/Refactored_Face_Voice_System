@@ -1210,10 +1210,14 @@ def camera_stream():
                                 if embedding is not None:
                                     name, confidence, matched_face_id = current_model.recognize_face(embedding)
                                     
+                                    # Debug logging for face recognition
+                                    logger.info(f"🔍 Face Recognition Result: name='{name}', confidence={confidence:.3f}, face_id={matched_face_id}")
+                                    
                                     # Only process if confidence is reasonable (show on screen)
                                     if confidence < 0.5:
                                         name = "Unknown"
                                         matched_face_id = None
+                                        logger.info(f"⚠️ Low confidence ({confidence:.3f}), treating as Unknown")
                                     
                                     # Skip if we already processed this person in this frame (avoid duplicates)
                                     if matched_face_id and matched_face_id in recognized_in_frame:

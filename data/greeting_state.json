@@ -2,115 +2,40 @@
   "001": {
     "name": "Shubham Kambale",
     "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-14T18:49:35.298396",
+    "last_greeted": "2025-10-15T14:17:02.635312",
     "greetings_today": [
       {
         "type": "time_based",
-        "text": "Hello \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-14T16:01:28.137459"
+        "text": "Hello \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
+        "timestamp": "2025-10-15T11:08:52.962037"
       },
       {
         "type": "positive_thought",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Start your day with a smile and end it with wine... just kidding, more smiles!",
-        "timestamp": "2025-10-14T16:01:48.053894"
+        "text": "Here's a fun one for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: What do you call a bear with no teeth? A gummy bear!",
+        "timestamp": "2025-10-15T11:57:14.581083"
       },
       {
         "type": "work_question",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to make you smile: What do you call a pile of cats? A meowtain!",
-        "timestamp": "2025-10-14T16:08:50.987891"
+        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Today is your opportunity to build the tomorrow you want.",
+        "timestamp": "2025-10-15T12:07:14.110565"
       },
       {
         "type": "joke",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Be the reason someone smiles today.",
-        "timestamp": "2025-10-14T16:09:14.216457"
+        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to make you smile: Why don't skeletons fight each other? They don't have the guts!",
+        "timestamp": "2025-10-15T13:06:43.342497"
       },
       {
         "type": "motivation",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Wake up and be awesome!",
-        "timestamp": "2025-10-14T16:09:58.518634"
+        "text": "Hey \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's some motivation for you: The future belongs to those who believe in the beauty of their dreams.",
+        "timestamp": "2025-10-15T13:07:58.742164"
       },
       {
         "type": "motivation",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Today is a perfect day to start living your dreams.",
-        "timestamp": "2025-10-14T16:10:34.268610"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Be the reason someone smiles today.",
-        "timestamp": "2025-10-14T16:10:54.670156"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Today is your canvas. Paint something beautiful!",
-        "timestamp": "2025-10-14T17:32:51.421605"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to ponder: A little progress each day adds up to big results.",
-        "timestamp": "2025-10-14T17:38:23.712749"
-      },
-      {
-        "type": "motivation",
-        "text": "Quote of the day for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Today is a gift. That's why it's called the present!",
-        "timestamp": "2025-10-14T18:12:59.004206"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to ponder: Every morning brings new potential, but it's what you do with it that counts.",
-        "timestamp": "2025-10-14T18:13:29.168975"
-      },
-      {
-        "type": "motivation",
-        "text": "Quote of the day for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Start your day with a smile and end it with wine... just kidding, more smiles!",
-        "timestamp": "2025-10-14T18:19:47.539732"
-      },
-      {
-        "type": "motivation",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Opportunities are like sunrises. If you wait too long, you miss them.",
-        "timestamp": "2025-10-14T18:20:38.790821"
-      },
-      {
-        "type": "motivation",
-        "text": "Quote of the day for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Start your day with a smile and end it with wine... just kidding, more smiles!",
-        "timestamp": "2025-10-14T18:28:41.808583"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Smile! It's a brand new day full of opportunities.",
-        "timestamp": "2025-10-14T18:29:01.887233"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: A little progress each day adds up to big results.",
-        "timestamp": "2025-10-14T18:32:29.926296"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Start your day with a smile and end it with wine... just kidding, more smiles!",
-        "timestamp": "2025-10-14T18:32:58.195456"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, thought for today: Opportunities are like sunrises. If you wait too long, you miss them.",
-        "timestamp": "2025-10-14T18:42:41.048259"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Be the reason someone smiles today.",
-        "timestamp": "2025-10-14T18:46:09.458191"
-      },
-      {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, thought for today: Every day is a new beginning. Take a deep breath and start again.",
-        "timestamp": "2025-10-14T18:46:30.509441"
-      },
-      {
-        "type": "motivation",
-        "text": "Quote of the day for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Opportunities are like sunrises. If you wait too long, you miss them.",
-        "timestamp": "2025-10-14T18:49:35.298396"
+        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Every day may not be good, but there's something good in every day.",
+        "timestamp": "2025-10-15T14:17:02.635312"
       }
     ],
-    "total_greetings": 39,
+    "total_greetings": 45,
     "greeting_types_used": [
       "time_based",
       "positive_thought",
@@ -123,51 +48,63 @@
   "002": {
     "name": "Yash Amrutkar",
     "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-14T16:04:00.795523",
+    "last_greeted": "2025-10-15T11:57:44.977657",
     "greetings_today": [
       {
         "type": "time_based",
-        "text": "Hello \u092f\u0936 \u0905\u092e\u0943\u0924\u0915\u0930, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-14T16:04:00.795523"
+        "text": "Hello \u092f\u0936 \u0905\u092e\u0943\u0924\u0915\u0930, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
+        "timestamp": "2025-10-15T11:57:24.481504"
+      },
+      {
+        "type": "positive_thought",
+        "text": "Here's a fun one for you \u092f\u0936 \u0905\u092e\u0943\u0924\u0915\u0930: Why don't eggs tell jokes? They'd crack each other up!",
+        "timestamp": "2025-10-15T11:57:44.977657"
       }
     ],
-    "total_greetings": 10,
+    "total_greetings": 12,
     "greeting_types_used": [
-      "time_based"
+      "time_based",
+      "positive_thought"
     ],
     "is_new_employee": false
   },
   "004": {
     "name": "Prabhuraj Dhondge",
     "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-14T16:02:15.322617",
+    "last_greeted": "2025-10-15T11:58:27.907702",
     "greetings_today": [
       {
         "type": "time_based",
-        "text": "Hello \u092a\u094d\u0930\u092d\u0941\u0930\u093e\u091c \u0922\u094b\u0902\u0921\u0917\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-14T16:02:15.322617"
+        "text": "Hello \u092a\u094d\u0930\u092d\u0941\u0930\u093e\u091c \u0922\u094b\u0902\u0921\u0917\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
+        "timestamp": "2025-10-15T11:58:07.944364"
+      },
+      {
+        "type": "positive_thought",
+        "text": "\u092a\u094d\u0930\u092d\u0941\u0930\u093e\u091c \u0922\u094b\u0902\u0921\u0917\u0947, check this out: Why did the coffee file a police report? It got mugged!",
+        "timestamp": "2025-10-15T11:58:27.907702"
       }
     ],
-    "total_greetings": 3,
+    "total_greetings": 5,
     "greeting_types_used": [
-      "time_based"
+      "time_based",
+      "positive_thought"
     ],
     "is_new_employee": false
   },
   "005": {
     "name": "Anjali Jadhav",
     "first_seen_date": "2025-10-14",
-    "last_greeted": "2025-10-14T16:52:33.186951",
+    "last_greeted": "2025-10-15T12:09:32.599074",
     "greetings_today": [
       {
-        "type": "welcome_company",
+        "type": "time_based",
         "text": "Hello Anjali Jaa-dhav, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-14T16:52:33.186951"
+        "timestamp": "2025-10-15T12:09:32.599074"
       }
     ],
-    "total_greetings": 1,
+    "total_greetings": 2,
     "greeting_types_used": [
-      "welcome_company"
+      "time_based"
     ],
     "is_new_employee": false
   },
@@ -197,6 +134,23 @@
       "welcome_company",
       "positive_thought",
       "work_question"
+    ],
+    "is_new_employee": false
+  },
+  "003": {
+    "name": "Kunal Mane",
+    "first_seen_date": "2025-10-15",
+    "last_greeted": "2025-10-15T11:58:35.778866",
+    "greetings_today": [
+      {
+        "type": "welcome_company",
+        "text": "Hello \u0915\u0941\u0923\u093e\u0932 \u092e\u093e\u0928\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
+        "timestamp": "2025-10-15T11:58:35.778866"
+      }
+    ],
+    "total_greetings": 1,
+    "greeting_types_used": [
+      "welcome_company"
     ],
     "is_new_employee": false
   }

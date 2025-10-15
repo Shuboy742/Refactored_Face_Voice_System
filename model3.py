@@ -519,20 +519,39 @@ class FaceRecognitionModel:
                 score = best_match['score']
                 metadata = best_match.get('metadata', {})
                 
-                # Use a lower threshold for better recognition (like model4.py)
-                recognition_threshold = 0.55  # Lowered from 0.6 for better accuracy
+                # Use higher threshold to prevent misidentification and bias
+                recognition_threshold = 0.65  # Temporarily lowered for testing - was 0.75
                 
-                if score > recognition_threshold:
+                # Check for clear winner to prevent confusion between similar faces
+                margin_threshold = 0.15  # Minimum margin between 1st and 2nd match
+                has_clear_winner = True
+                
+                if len(query_result['matches']) > 1:
+                    second_match = query_result['matches'][1]
+                    score_margin = score - second_match['score']
+                    
+                    if score_margin < margin_threshold:
+                        has_clear_winner = False
+                        logger.warning(f"⚠️ Ambiguous match - insufficient margin between candidates:")
+                        logger.warning(f"   1st: {metadata.get('name', 'Unknown')} (score: {score:.3f})")
+                        logger.warning(f"   2nd: {second_match.get('metadata', {}).get('name', 'Unknown')} (score: {second_match['score']:.3f})")
+                        logger.warning(f"   Margin: {score_margin:.3f} < {margin_threshold}")
+                
+                if score > recognition_threshold and has_clear_winner:
                     name = metadata.get('name', "Unknown")
                     # Update recognition count
                     face_id = best_match['id']
                     self.update_recognition_count(face_id)
                     
-                    logger.info(f"✅ Recognized: {name} (score: {score:.3f})")
+                    logger.info(f"✅ Recognized: {name} (score: {score:.3f}, margin: {score_margin if len(query_result['matches']) > 1 else 'N/A'})")
                     return name, score, face_id
                 else:
-                    logger.debug(f"⚠️ Low confidence match: {score:.3f} < {recognition_threshold}")
+                    if not has_clear_winner:
+                        logger.info(f"⚠️ Ambiguous match - multiple similar candidates (margin: {score_margin:.3f} < {margin_threshold})")
+                    else:
+                        logger.info(f"⚠️ Low confidence match: {score:.3f} < {recognition_threshold}")
             
+            logger.info(f"❌ No match found or insufficient confidence")
             return "Unknown", 0.0, None
             
         except Exception as e:
