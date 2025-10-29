@@ -1,12 +1,12 @@
 # 🎤 Advanced Face & Voice Recognition System
 
-## Intelligent Employee Greeting System with Emotion-Aware Voice Cloning
+## Intelligent Employee Greeting System with Multi-Voice Support
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An advanced AI-powered face recognition and voice greeting system featuring emotion detection, voice cloning with Indian English accent, and intelligent sequential greetings for Stark Digital Media Services Private Limited.
+An advanced AI-powered face recognition and voice greeting system featuring emotion detection, multi-voice TTS with Indian English accent, and intelligent sequential greetings for Stark Digital Media Services Private Limited.
 
 ---
 
@@ -18,6 +18,7 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 - **Pinecone Vector Database** for scalable face embeddings
 - Real-time camera stream processing
 - 95%+ recognition accuracy
+- Robust detection at multiple angles (45° left/right)
 
 ### 🎭 Emotion Detection
 - Real-time facial emotion analysis
@@ -25,58 +26,51 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 - Adaptive greeting responses based on detected emotions
 - Sentiment-based emotion fallback
 
-### 🎤 Advanced Multi-Voice System with Sarvam AI (v2.0)
-- **Primary Voice**: Sarvam AI Bulbul v2 (Native Indian TTS)
-  - Speaker: **Anushka** (Energetic, professional female voice)
-  - Voice Settings: Pitch 0.6, Pace 0.9, Loudness 1.5×
-  - Very high-pitched, energetic, 50% louder
-  - 10% slower for perfect clarity
-  - Native Indian accent optimized for Indian names
-  - API Key configured and working ✅
-- **Automatic Fallback Chain** (100% uptime guarantee):
-  1. Sarvam AI Bulbul v2 (Primary)
-  2. ElevenLabs TTS (Ayesha - Energetic Indian Voice)
-  3. Coqui XTTS-v2 (Sulafat voice clone)
-  4. gTTS (Indian English)
-- **Smart Greeting Timing**:
-  - 3-second delay after face detection
-  - Name displays in green box BEFORE voice starts
-  - Ensures clear identification before greeting
-- **Advanced Indian name pronunciation** (83.7% accuracy)
-- **Dynamic learning** - No code changes for new employees
-- Browser-based audio playback
+### 🎤 Advanced Multi-Voice System (Priority-Based Fallback)
+- **Primary Voice**: ElevenLabs Zara (Professional Voice)
+  - Voice ID: `MmQVkVZnQ0dUbfWzcW6f`
+  - Natural, professional, expressive
+  - Generation Time: 1-2 seconds
+  - File Format: MP3 (44.1 kHz, 128 kbps)
+  
+- **Fallback Chain** (100% uptime guarantee):
+  1. **ElevenLabs Zara** (Primary) ✅
+  2. **Azure Cognitive Services** (NeerjaNeural) ⚡
+  3. **Sarvam AI Bulbul v2** (Anushka Speaker) 🇮🇳
+  4. **Coqui XTTS-v2** (Sulafat voice clone) 🎭
+  5. **gTTS** (Indian English) 🔄
 
-### 🇮🇳 Marathi Devanagari Pronunciation System (NEW!)
+- **Smart Greeting Timing**:
+  - Audio duration-aware cooldown
+  - 3-second delay AFTER audio completes
+  - Prevents overlapping greetings
+  - Ensures clear identification before greeting
+
+### 🇮🇳 Marathi Devanagari Pronunciation System
 - **Primary**: Marathi Devanagari translation for names (100% accuracy)
   - Translates names to Devanagari script: "Shubham Kambale" → "शुभम कांबळे"
   - TTS reads Devanagari phonetically for perfect pronunciation
   - Bilingual output: English greeting + Devanagari names
-- **Dynamic Learning**: Fully automatic, no code changes needed
-  - 41 pre-configured Maharashtrian names/surnames
-  - Learn new names via API: `POST /api/marathi/learn`
-  - Saves to `data/learned_devanagari_mappings.json`
-  - Gets smarter over time automatically
 - **Fallback**: Advanced phonetic system (83.7% accuracy)
   - Pattern recognition for Marathi surnames (-le, -kar, -av, etc.)
   - User feedback learning for continuous improvement
-- **APIs**: 11 pronunciation & translation endpoints
 
-### 🤖 Intelligent Greeting Flow
-1. **New Employee**: Welcome to company message
-2. **1st Appearance**: Time-based greeting (Morning/Afternoon/Evening)
-3. **2nd Appearance**: Positive thought/inspirational quote
-4. **3rd Appearance**: Work-related question
-5. **4th Appearance**: Light joke
-6. **5th+ Appearance**: Motivational message
-7. **Special**: Birthday greetings (auto-detected)
+### 🤖 Intelligent Sequential Greeting Flow
+Each appearance triggers a unique greeting based on appearance count:
 
-### 💡 Smart Features
-- **LLM-Powered Messages**: Unique greetings every time using Gemini
-- **Emotion Adaptation**: Comfort sad employees, motivate when needed
-- **15-Second Cooldown**: Continuous greetings for up to 1.5 minutes
-- **Auto-Sync**: Metadata to database synchronization
-- **Web Interface**: Modern, responsive design
-- **API Endpoints**: RESTful API for all operations
+1. **Appearance 0**: Welcome message - "Hello {name}, welcome to our office Stark Digital Media Services Private Limited."
+2. **Appearance 1**: Time-based greeting - "Good morning/afternoon/evening {name}! Great to see you again!"
+3. **Appearance 2**: Positive thought - Motivational messages
+4. **Appearance 3**: Work question - "How's your day going? Making great progress?"
+5. **Appearance 4**: Joke - Light-hearted humor
+6. **Appearance 5+**: Motivational messages - Rotated inspirational quotes
+
+**Special Features**:
+- LLM-Powered Messages: Unique greetings using Gemini Flash (with rate limiting)
+- Emotion Adaptation: Comfort sad employees, motivate when needed
+- Audio Duration Tracking: Calculates greeting length for proper timing
+- Sequential Appearance Tracking: Each appearance gets unique greeting
+- Browser-based audio playback
 
 ---
 
@@ -100,17 +94,19 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 └────────┘ └────────┘ └──────────┘ └──────────────────────┘
                                             │
 ┌───────────────────────────────────────────▼─────────────────┐
-│              Greeting Orchestrator                           │
+│              Smart Message Orchestrator                    │
 │  - Appearance tracking    - Sequential flow                  │
-│  - Emotion adaptation     - Birthday detection               │
+│  - Greeting Manager       - Type tracking                    │
 └──────────┬────────────────────────────────┬─────────────────┘
            │                                │
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
-│ LLM Message Gen     │          │  Voice Synthesis           │
-│ (Gemini Flash/Pro)  │          │  (3-Tier Fallback)         │
-│ - Unique messages   │          │  1. ElevenLabs (Ayesha)    │
-│ - Context-aware     │          │  2. XTTSv2 Sulafat Clone   │
-└─────────────────────┘          │  3. gTTS Indian English    │
+│ LLM Message Gen     │          │  Multi-Voice Orchestrator │
+│ (Gemini Flash)      │          │  (Priority-Based Fallback) │
+│ - Unique messages   │          │  1. ElevenLabs (Zara)       │
+│ - Rate limited      │          │  2. Azure (NeerjaNeural)    │
+│ - Template fallback │          │  3. Sarvam AI (Anushka)     │
+└─────────────────────┘          │  4. XTTSv2 Sulafat Clone    │
+                                 │  5. gTTS Indian English     │
                                  └────────────────────────────┘
 ```
 
@@ -126,18 +122,25 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 
 ### API Keys Required
 
-1. **ElevenLabs API Key** - For primary voice synthesis
+1. **ElevenLabs API Key** - For primary voice synthesis (Zara)
    - Sign up: https://elevenlabs.io/
    - Get key: https://elevenlabs.io/app/settings/api-keys
    
-2. **Pinecone API Key** - For face embeddings database
-   - Sign up: https://www.pinecone.io/
-   
-3. **Gemini API Key** - For LLM-powered greetings
-   - Get key: https://ai.google.dev/
+2. **Azure Speech Key** - For fallback voice synthesis
+   - Sign up: https://azure.microsoft.com/en-us/services/cognitive-services/speech-services/
+   - Get key: Azure Portal → Cognitive Services → Speech Services
 
-4. **HuggingFace API Token** (Optional) - For emotion models
-   - Get token: https://huggingface.co/settings/tokens
+3. **Sarvam AI API Key** - For Indian TTS fallback
+   - Sign up: https://sarvam.ai/
+   - Get key: Dashboard → API Keys
+
+4. **Gemini API Key** - For LLM-powered greetings
+   - Get key: https://ai.google.dev/
+   - Free tier: 60 requests/minute
+
+5. **Pinecone API Key** - For face embeddings database
+   - Sign up: https://www.pinecone.io/
+   - Create index: dimension=512, metric=cosine
 
 ---
 
@@ -146,16 +149,16 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Shuboy742/Fixed_VoiceAgent.git
-cd Fixed_VoiceAgent
+git clone <repository-url>
+cd Sarvam_Greeting_agent
 ```
 
 ### 2. Create Virtual Environment
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate  # On Linux/Mac
-# .venv\Scripts\activate   # On Windows
+python3 -m venv venv
+source venv/bin/activate  # On Linux/Mac
+# venv\Scripts\activate   # On Windows
 ```
 
 ### 3. Install Dependencies
@@ -171,49 +174,38 @@ Download the YOLO face detection model and place it in `Models/Face_Models/`:
 
 ```bash
 mkdir -p Models/Face_Models
-# Download from: https://github.com/akanametov/yolo-face
-# Place Face_Detect_best.pt in Models/Face_Models/
+# Download Face_Detect_best.pt from: https://github.com/akanametov/yolo-face
+# Place in Models/Face_Models/
 ```
 
 ### 5. Configure Environment
 
-Create a `.env` file:
+Create a `.env` file in the project root:
 
 ```env
-# API Keys
+# Primary Voice: ElevenLabs Zara
 ELEVEN_API_KEY=your_elevenlabs_api_key_here
-VOICE_ID=0ZOhGcBopt9S6GBK8tnj
-PINECONE_API_KEY=your_pinecone_api_key_here
-GEMINI_API_KEY=your_gemini_api_key_here
-HF_API=your_huggingface_token_here
+VOICE_ID=MmQVkVZnQ0dUbfWzcW6f
+ELEVEN_VOICE_NAME=Zara
 
-# Pinecone Configuration
-PINECONE_INDEX_NAME=face-recognition
+# Azure Cognitive Services TTS (Fallback 1)
+AZURE_SPEECH_KEY=your_azure_speech_key_here
+AZURE_SPEECH_REGION=centralindia
+AZURE_VOICE_NAME=en-IN-NeerjaNeural
+
+# Sarvam AI TTS (Fallback 2)
+SARVAM_API_KEY=your_sarvam_api_key_here
+SARVAM_SPEAKER=anushka
+
+# Gemini AI (LLM for message generation)
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# Face Recognition (Pinecone)
+PINECONE_API_KEY=your_pinecone_api_key_here
+PINECONE_ENVIRONMENT=your_pinecone_environment_here
+PINECONE_INDEX_NAME=face-recognition-index
 PINECONE_DIMENSION=512
 PINECONE_METRIC=cosine
-
-# System Configuration
-TIMEZONE=Asia/Kolkata
-COMPANY_NAME=Stark Digital Media Services Private Limited
-TTS_PROVIDER=elevenlabs
-
-# Sarvam AI Voice (Primary - Indian TTS)
-SARVAM_API_KEY=sk_s4n38fzi_ZKnUvaVk4hpHmwIS3Le7ExHe
-SARVAM_SPEAKER=anushka  # Options: anushka, meera, arvind, madhuri
-
-# ElevenLabs Voice (Fallback 1)
-ELEVEN_API_KEY=your_elevenlabs_api_key
-VOICE_ID=0ZOhGcBopt9S6GBK8tnj
-VOICE_NAME=Ayesha - Energetic Indian Voice
-
-# Voice Settings
-VOICE_SPEED=0.9  # 10% slower for clarity
-VOICE_ENERGY=high
-VOICE_GENDER=female
-
-# Additional Voice Settings (gTTS Fallback)
-VOICE_LANGUAGE=en
-VOICE_ACCENT=co.in
 ```
 
 ### 6. Initialize Pinecone Index
@@ -223,7 +215,7 @@ from pinecone import Pinecone, ServerlessSpec
 
 pc = Pinecone(api_key="your_pinecone_api_key")
 pc.create_index(
-    name="face-recognition",
+    name="face-recognition-index",
     dimension=512,
     metric="cosine",
     spec=ServerlessSpec(cloud="aws", region="us-east-1")
@@ -232,7 +224,7 @@ pc.create_index(
 
 ### 7. Enroll Employees
 
-Place employee photos in `PHOTO/` directory (named as `EmployeeName.jpg`).
+Place employee photos in `Photos/` directory (named as `EmployeeName.jpg`).
 
 Update `enrolled_faces/metadata.json`:
 
@@ -240,10 +232,10 @@ Update `enrolled_faces/metadata.json`:
 {
   "001": {
     "id": "001",
-    "name": "John Doe",
+    "name": "Shubham Kambale",
     "position": "Software Engineer",
     "department": "Engineering",
-    "email": "john@company.com",
+    "email": "shubham@company.com",
     "phone": "+91-1234567890",
     "dob": "1990-01-15",
     "date_joined": "2023-01-01",
@@ -255,7 +247,8 @@ Update `enrolled_faces/metadata.json`:
 ### 8. Run the Application
 
 ```bash
-python3 app.py
+source venv/bin/activate
+python app.py
 ```
 
 Or use the start script:
@@ -271,58 +264,11 @@ Navigate to: **http://localhost:5000**
 
 ---
 
-## 🚀 Quick Start Guide
-
-### First Time Setup
-
-```bash
-# 1. Install Sarvam AI package
-pip install sarvamai
-
-# 2. Set environment variables in .env
-SARVAM_API_KEY=sk_s4n38fzi_ZKnUvaVk4hpHmwIS3Le7ExHe
-GEMINI_API_KEY=your_gemini_api_key
-
-# 3. Test voice integration
-python3 test_sarvam_integration.py
-
-# 4. Start application
-python3 app.py
-```
-
-### Voice Configuration (Anushka - Sarvam AI)
-
-Current optimized settings:
-```python
-Pitch:    0.6  # Very high-pitched, energetic, feminine
-Pace:     0.9  # 10% slower for clarity
-Loudness: 1.5× # 50% louder, confident delivery
-```
-
-To adjust: Edit `services/sarvam_voice_assistant.py`
-
-### Greeting Timing
-
-```
-00:00 - Face enters camera
-00:01 - Name appears in GREEN BOX ✅
-00:02 - Name visible (confirming...)
-00:03 - Name visible (stability check...)
-00:04 - Voice greeting starts! 🎤
-```
-
-**Detection Requirements:**
-- 3 seconds stable detection
-- 5 frames confirmation
-- 15 seconds cooldown per person
-
----
-
 ## 📖 Usage Guide
 
 ### Enrolling New Employees
 
-1. Add employee photo to `PHOTO/` directory
+1. Add employee photo to `Photos/` directory
 2. Update `enrolled_faces/metadata.json` with employee details
 3. System will auto-sync and enroll the face
 
@@ -335,16 +281,16 @@ To adjust: Edit `services/sarvam_voice_assistant.py`
 
 ### Greeting Flow Example
 
-**Employee: Shubham Kamble**
+**Employee: Shubham Kambale**
 
-| Visit | Time | Emotion | Greeting Type | Message |
-|-------|------|---------|---------------|---------|
-| 1st (Ever) | 9:00 AM | Neutral | welcome_company | "Welcome to Stark Digital Media Services Private Limited, Shubham!" |
-| 1st Today | 9:00 AM | Neutral | time_based | "Good morning Shubham! Hope you have a great day!" |
-| 2nd | 9:15 AM | Neutral | positive_thought | "Every challenge is an opportunity for growth, Shubham!" |
-| 3rd | 9:30 AM | Happy | work_question | "How's your project going, Shubham?" |
-| 4th | 9:45 AM | Happy | joke | "Why do programmers prefer dark mode? Because light attracts bugs! 😄" |
-| 5th+ | 10:00 AM | Neutral | motivation | "You're doing amazing, Shubham! Keep it up!" |
+| Appearance | Time | Emotion | Greeting Type | Message |
+|------------|------|---------|---------------|---------|
+| 1st (Ever) | 9:00 AM | Neutral | welcome | "Hello शुभम कांबळे, welcome to our office Stark Digital Media Services Private Limited." |
+| 2nd | 9:05 AM | Neutral | time_based | "Good morning शुभम कांबळे! Great to see you again!" |
+| 3rd | 9:10 AM | Happy | positive_thought | "शुभम कांबळे, keep up the fantastic work! You're doing amazing!" |
+| 4th | 9:15 AM | Happy | work_question | "शुभम कांबळे, how's your day going? Making great progress?" |
+| 5th | 9:20 AM | Neutral | joke | "शुभम कांबळे, why don't programmers like nature? It has too many bugs! 😄" |
+| 6th+ | 9:25 AM | Neutral | motivation | "शुभम कांबळे, you're unstoppable! Keep pushing forward!" |
 
 ---
 
@@ -352,30 +298,32 @@ To adjust: Edit `services/sarvam_voice_assistant.py`
 
 ### Greeting Cooldown
 
-Edit `app.py`:
+The system automatically calculates cooldown based on audio duration:
 
 ```python
-greeting_orchestrator = EnhancedGreetingOrchestrator(
-    cooldown_minutes=0.25  # 15 seconds (adjust as needed)
-)
+# After audio completes, wait 3 seconds before next greeting
+per_person_cooldown_after_audio = 3  # seconds
 ```
 
-### Emotion Detection Frequency
-
-Edit `app.py`:
+### Face Detection Stability
 
 ```python
-emotion_check_every_n_frames = 30  # Check every 30 frames
+stable_detection_required_time = 1.5  # seconds
+stable_detection_required_frames = 3  # frames
 ```
 
-### Voice Settings
+### Voice Priority
 
-Edit `.env`:
+Voice priority is configured in `services/multi_voice_orchestrator.py`:
 
-```env
-VOICE_SPEED=1.25        # Speech speed (0.8-2.0)
-VOICE_LANGUAGE=en       # Language code
-VOICE_ACCENT=co.in      # Indian accent
+```python
+primary_provider = VoiceProvider.ELEVENLABS  # Zara
+fallback_providers = [
+    VoiceProvider.AZURE,      # NeerjaNeural
+    VoiceProvider.SARVAM,     # Anushka
+    VoiceProvider.XTTS,       # Sulafat clone
+    VoiceProvider.GTTS        # Google TTS
+]
 ```
 
 ---
@@ -383,7 +331,7 @@ VOICE_ACCENT=co.in      # Indian accent
 ## 🏗️ Project Structure
 
 ```
-Face_VoiceRecognition/
+Sarvam_Greeting_agent/
 ├── app.py                          # Main Flask application
 ├── model3.py                       # Face recognition logic
 ├── requirements.txt                # Python dependencies
@@ -391,18 +339,20 @@ Face_VoiceRecognition/
 ├── face_recognition_advanced.html  # Web interface
 │
 ├── services/                       # Core services
+│   ├── multi_voice_orchestrator.py  # Main voice coordinator (Priority-based)
+│   ├── elevenlabs_voice_assistant.py  # ElevenLabs TTS (Primary - Zara)
+│   ├── azure_voice_assistant.py    # Azure TTS (Fallback 1)
+│   ├── sarvam_voice_assistant.py   # Sarvam AI TTS (Fallback 2)
+│   ├── xtts_voice_cloner.py        # XTTS-v2 Sulafat clone (Fallback 3)
+│   ├── production_voice_assistant.py  # gTTS wrapper (Fallback 4)
+│   ├── smart_message_orchestrator.py  # LLM message generation
 │   ├── greeting_manager.py         # Greeting history & tracking
-│   ├── elevenlabs_greeting_orchestrator.py  # Main greeting coordinator
-│   ├── elevenlabs_voice_assistant.py  # ElevenLabs TTS (Primary)
-│   ├── marathi_name_translator.py  # Devanagari translation (Primary) ⭐ NEW
-│   ├── advanced_pronunciation_system.py  # Phonetic fallback system ⭐ NEW
-│   ├── pronunciation_mapper.py     # Legacy phonetic mappings
-│   ├── llm_message_generator.py    # LLM-powered messages (Gemini)
-│   ├── message_generator.py        # Message templates & routing
-│   ├── enhanced_greeting_templates.py  # 80+ greeting templates
-│   ├── xtts_voice_cloner.py        # Coqui XTTS-v2 (Fallback 1)
-│   ├── gemini_tts_assistant.py     # gTTS wrapper (Fallback 2)
+│   ├── llm_message_generator.py    # Gemini LLM integration
+│   ├── marathi_name_translator.py  # Devanagari translation
+│   ├── pronunciation_mapper.py     # Phonetic fallback system
+│   ├── message_generator.py        # Template-based messages
 │   ├── emotion_detection_sentiment.py  # Emotion detection
+│   ├── fairness_tracker.py         # Fairness monitoring
 │   ├── db_users.py                 # Database operations
 │   └── auto_sync_service.py        # Metadata sync
 │
@@ -417,15 +367,12 @@ Face_VoiceRecognition/
 │
 ├── outputs/                        # Generated files
 │   └── voice/
-│       ├── samples/
-│       │   └── sulafat_voice.mp3   # Reference voice
 │       └── YYYY-MM-DD/             # Daily greetings
 │
 ├── data/                           # Runtime data
 │   ├── greeting_state.json         # Greeting history
-│   ├── learned_devanagari_mappings.json  # Dynamic Devanagari learning ⭐ NEW
-│   ├── pronunciation_corrections.json    # Phonetic fallback learning ⭐ NEW
-│   └── name_devanagari_cache.json        # Translation cache ⭐ NEW
+│   ├── fairness_tracking.json      # Fairness metrics
+│   └── name_devanagari_cache.json  # Translation cache
 │
 └── README.md                       # Main documentation (this file)
 ```
@@ -449,9 +396,9 @@ Face_VoiceRecognition/
 
 ### Voice & Greetings
 
-- **GET** `/api/voice-greetings/latest` - Get latest greeting
+- **GET** `/api/voice-greetings/latest` - Get latest greeting audio
 - **GET** `/outputs/voice/<filepath>` - Serve audio files
-- **GET** `/api/live-camera/voice/status` - Voice status
+- **GET** `/api/live-camera/voice/status` - Voice service status
 
 ### Analytics
 
@@ -463,52 +410,45 @@ Face_VoiceRecognition/
 
 ## 🎤 Voice System Details
 
-### Primary: ElevenLabs (Ayesha Voice)
+### Primary: ElevenLabs (Zara Voice)
 
 - **Quality**: ⭐⭐⭐⭐⭐ Excellent (Natural & Expressive)
-- **Accent**: Indian English (Female, Energetic)
+- **Voice**: Zara - Professional Voice
+- **Voice ID**: `MmQVkVZnQ0dUbfWzcW6f`
 - **Generation Time**: 1-2 seconds
-- **Characteristics**: Natural, energetic, cheerful, professional
-- **Features**: Emotion-aware settings, pronunciation optimization
+- **Characteristics**: Natural, professional, expressive
 - **File Format**: MP3 (44.1 kHz, 128 kbps)
-- **Voice ID**: `0ZOhGcBopt9S6GBK8tnj`
 
-### Fallback 1: Coqui XTTS-v2 (Sulafat Voice Clone)
+### Fallback 1: Azure Cognitive Services (NeerjaNeural)
 
 - **Quality**: ⭐⭐⭐⭐⭐ Excellent
-- **Accent**: Indian English (Female)
-- **Generation Time**: 40-50 seconds (CPU) / 5-10 seconds (GPU)
-- **Characteristics**: Warm, professional
-- **File Format**: WAV (22.05 kHz)
-- **Trigger**: When ElevenLabs API is unavailable
+- **Voice**: NeerjaNeural (Indian English Female)
+- **Region**: Central India
+- **Generation Time**: 1-2 seconds
+- **File Format**: WAV
 
-### Fallback 2: gTTS (Indian English)
+### Fallback 2: Sarvam AI (Anushka Speaker)
 
 - **Quality**: ⭐⭐⭐⭐ Very Good
-- **Accent**: Indian English (Female)
+- **Model**: Bulbul v2
+- **Speaker**: Anushka (Energetic, professional female voice)
+- **Generation Time**: 2-3 seconds
+- **File Format**: MP3
+
+### Fallback 3: Coqui XTTS-v2 (Sulafat Voice Clone)
+
+- **Quality**: ⭐⭐⭐⭐⭐ Excellent
+- **Voice**: Sulafat (Cloned from reference audio)
+- **Generation Time**: 40-50 seconds (CPU) / 5-10 seconds (GPU)
+- **File Format**: WAV (22.05 kHz)
+
+### Fallback 4: gTTS (Google Text-to-Speech)
+
+- **Quality**: ⭐⭐⭐⭐ Very Good
+- **Accent**: Indian English
 - **Generation Time**: 1-2 seconds
 - **Reliability**: 100% (offline capable)
 - **File Format**: MP3
-- **Trigger**: When both ElevenLabs and XTTS fail
-
-### 🎯 Marathi Devanagari Translation System
-
-- **Purpose**: Perfect pronunciation of Marathi/Indian names using Devanagari script
-- **How it Works**:
-  - **Step 1**: LLM generates greeting in English: "Good morning, Shubham Kambale!"
-  - **Step 2**: System translates ONLY names to Devanagari: "शुभम कांबळे"
-  - **Step 3**: TTS receives: "Good morning, शुभम कांबळे!"
-  - **Step 4**: TTS reads English in English, Devanagari phonetically
-  - **Result**: Perfect bilingual pronunciation!
-- **Coverage**: 
-  - 41 pre-configured names (Shubham→शुभम, Kambale→कांबळे, Jadhav→जाधव)
-  - Unlimited with dynamic learning via API
-  - Learned mappings saved to `data/learned_devanagari_mappings.json`
-- **APIs**:
-  - `POST /api/marathi/translate` - Translate name to Devanagari
-  - `POST /api/marathi/learn` - Teach new name (dynamic learning)
-  - `GET /api/marathi/stats` - System statistics
-  - Plus 8 phonetic fallback APIs
 
 ---
 
@@ -531,12 +471,12 @@ python3 -c "from model3 import current_model; print(current_model.model_loaded)"
    - Expected: Welcome message with company name
 
 2. **Greeting Sequence**:
-   - Appear 5 times (15-second intervals)
-   - Expected: Different greeting each time
+   - Appear multiple times (wait for audio to complete + 3 seconds)
+   - Expected: Different greeting each time based on appearance count
 
-3. **Emotion Adaptation**:
-   - Show sad expression → Comforting message
-   - Show happy expression → Appreciation message
+3. **Voice Fallback**:
+   - Disable ElevenLabs API key temporarily
+   - Expected: Falls back to Azure, then Sarvam, then XTTS, then gTTS
 
 ---
 
@@ -552,23 +492,25 @@ lsof -ti:5000 | xargs kill -9
 
 ### Issue: No Audio Playing
 
-**Solution 1**: Check browser audio permissions
-**Solution 2**: Verify audio files in `outputs/voice/YYYY-MM-DD/`
-**Solution 3**: Check console for JavaScript errors
+**Solution 1**: Check browser audio permissions  
+**Solution 2**: Verify audio files in `outputs/voice/YYYY-MM-DD/`  
+**Solution 3**: Check console for JavaScript errors  
+**Solution 4**: Verify API keys are correctly set in `.env`
 
 ### Issue: Face Not Recognized
 
-**Solution 1**: Ensure YOLO model is downloaded
-**Solution 2**: Check Pinecone connection
-**Solution 3**: Re-enroll face with better quality image
+**Solution 1**: Ensure YOLO model is downloaded  
+**Solution 2**: Check Pinecone connection  
+**Solution 3**: Re-enroll face with better quality image  
+**Solution 4**: Reduce `stable_detection_required_time` if detection is too strict
 
-### Issue: LLM Generation Failed
+### Issue: Greetings Overlapping
 
-```
-ERROR: 404 models/gemini-pro is not found
-```
+**Solution**: The system now tracks audio duration and waits 3 seconds after completion. Check logs for `audio_duration` and `completion_time`.
 
-**Solution**: Update to `gemini-1.5-flash` in `services/llm_message_generator.py`
+### Issue: LLM Quota Exceeded
+
+**Solution**: The system has built-in rate limiting (8 requests/minute). When rate-limited, it automatically falls back to template-based greetings.
 
 ---
 
@@ -578,6 +520,8 @@ ERROR: 404 models/gemini-pro is not found
 - **Face Recognition**: ~200-300ms per face (CPU)
 - **Emotion Detection**: ~100-150ms per face (CPU)
 - **Voice Generation (ElevenLabs)**: ~1-2 seconds ⚡
+- **Voice Generation (Azure)**: ~1-2 seconds ⚡
+- **Voice Generation (Sarvam)**: ~2-3 seconds
 - **Voice Generation (XTTS-v2)**: ~40-50 seconds (CPU) / ~5-10 seconds (GPU)
 - **Voice Generation (gTTS)**: ~1-2 seconds
 
@@ -600,7 +544,7 @@ ERROR: 404 models/gemini-pro is not found
 
 ## 📝 Requirements
 
-### Python Packages
+Key Python packages:
 
 ```txt
 flask==3.0.0
@@ -614,15 +558,16 @@ transformers==4.33.0
 google-generativeai
 sarvamai>=0.1.0
 elevenlabs==1.9.0
+azure-cognitiveservices-speech
 gtts==2.5.0
 TTS==0.22.0
 pydub==0.25.1
 pygame==2.5.2
-Pillow==10.1.0
-numpy==1.26.2
 python-dotenv==1.0.0
-requests==2.31.0
+deep-translator
 ```
+
+See `requirements.txt` for complete list.
 
 ---
 
@@ -644,20 +589,13 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ---
 
-## 📚 Additional Documentation
-
-- **`QUICK_REFERENCE.md`** - Quick reference card for setup and troubleshooting
-- **`SARVAM_AI_SETUP.md`** - Detailed Sarvam AI integration guide
-- **`test_sarvam_integration.py`** - Test suite for voice services
-
----
-
 ## 🙏 Acknowledgments
 
-- **Sarvam AI**: Primary Indian TTS (Bulbul v2)
+- **ElevenLabs**: Primary voice synthesis (Zara)
+- **Azure Cognitive Services**: Fallback voice synthesis
+- **Sarvam AI**: Indian TTS fallback
 - **YOLO**: Face detection model
 - **FaceNet**: Face recognition embeddings
-- **ElevenLabs**: Natural voice synthesis (Primary TTS)
 - **Coqui TTS**: Voice cloning (XTTS-v2 fallback)
 - **Google Gemini**: LLM for unique greetings
 - **Pinecone**: Vector database
@@ -670,7 +608,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 For issues or questions:
 
-- **GitHub Issues**: [Create an issue](https://github.com/Shuboy742/Fixed_VoiceAgent/issues)
+- **GitHub Issues**: Create an issue in the repository
 - **Email**: support@starkdigitalmedia.com
 
 ---
@@ -678,28 +616,23 @@ For issues or questions:
 ## 🎉 Credits
 
 **Developed by**: Stark Digital Media Services Private Limited  
-**Project Lead**: Shubham  
-**Version**: 2.0  
+**Version**: 3.0  
 **Last Updated**: October 2025
 
 ---
 
-## 🚀 What's New in v2.0
+## 🚀 What's New in v3.0
 
-✨ **Marathi Devanagari translation** (100% accurate name pronunciation) ⭐ NEW  
-✨ **Dynamic learning system** (No code changes for new employees) ⭐ NEW  
-✨ **ElevenLabs TTS integration** (Ayesha - Natural Indian English voice)  
-✨ **3-tier voice fallback system** (ElevenLabs → XTTS-v2 → gTTS)  
-✨ **Bilingual output** (English greetings + Devanagari names)  
-✨ **Emotion-aware greeting system**  
-✨ **Sequential greeting flow** (1st-5th appearance)  
-✨ **LLM-powered unique messages** (Gemini with 80+ templates)  
-✨ **Fast voice generation** (1-2 seconds with ElevenLabs)  
-✨ **Stable detection** (2-second buffer before greeting)  
-✨ **Sequential multi-person greetings** (one at a time)  
-✨ **Browser-based audio playback**  
-✨ **Birthday detection and special greetings**  
-✨ **Work questions, jokes, motivational messages**  
+✨ **Multi-Voice Orchestrator** - Priority-based fallback system (5 voices)  
+✨ **ElevenLabs Zara** - Primary professional voice  
+✨ **Azure Cognitive Services** - Fallback voice support  
+✨ **Audio Duration Tracking** - Prevents overlapping greetings  
+✨ **Sequential Greeting System** - Unique greeting per appearance  
+✨ **Marathi Devanagari Translation** - Perfect name pronunciation  
+✨ **Rate-Limited LLM** - Automatic fallback to templates  
+✨ **Stable Face Detection** - Robust 45° angle detection  
+✨ **Greeting Manager** - Tracks appearance count and greeting types  
+✨ **Smart Message Orchestrator** - Context-aware greeting generation  
 
 ---
 

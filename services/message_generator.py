@@ -164,12 +164,8 @@ class MessageGenerator:
         Returns:
             Welcome greeting string
         """
-        time_of_day = self.get_time_of_day()
-        time_greeting = f"Good {time_of_day}"
-        
-        welcome_msg = f"Hello {name}, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. {time_greeting}!"
-        
-        return welcome_msg
+        # Exact first-appearance welcome line per requirement
+        return f"Hello {name}, welcome to our office Stark Digital Media Services Private Limited."
     
     def get_birthday_greeting(self, name: str) -> str:
         """

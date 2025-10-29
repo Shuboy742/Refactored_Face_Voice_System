@@ -9,6 +9,8 @@ import json
 from datetime import datetime, date
 from typing import Optional, Dict, Any
 import random
+import time
+from collections import deque
 
 # Try to import Gemini API
 try:
@@ -37,6 +39,18 @@ class LLMMessageGenerator:
         self.api_key = api_key or os.getenv('GEMINI_API_KEY')
         self.model = None
         self.enabled = False
+        
+        # Rate limiting for free tier (10 requests/minute, use 8 to stay safe)
+        self.request_timestamps = deque(maxlen=8)  # Track last 8 requests
+        self.rate_limit_window = 60  # 60 seconds window
+        self.last_rate_limit_error = 0  # Track when we last hit rate limit
+        self.rate_limit_backoff = 10  # Seconds to wait after rate limit
+        
+        # Check if API key is valid (not placeholder)
+        if not self.api_key or self.api_key.startswith('your_') or self.api_key == 'your_gemini_api_key_here':
+            logger.warning("⚠️  Gemini API key not configured - LLM disabled")
+            self.enabled = False
+            return
         
         if GEMINI_AVAILABLE and self.api_key:
             try:
@@ -168,6 +182,26 @@ Generate ONLY the greeting text, nothing else:"""
         if not self.enabled:
             return None
         
+        # Check rate limit - if we hit rate limit recently, wait
+        current_time = time.time()
+        if current_time - self.last_rate_limit_error < self.rate_limit_backoff:
+            wait_time = self.rate_limit_backoff - (current_time - self.last_rate_limit_error)
+            logger.debug(f"⏳ Rate limit backoff active, waiting {wait_time:.1f}s")
+            return None
+        
+        # Check if we're within rate limit (8 requests per 60 seconds)
+        # Clean old timestamps outside the window
+        while self.request_timestamps and current_time - self.request_timestamps[0] > self.rate_limit_window:
+            self.request_timestamps.popleft()
+        
+        # If we've hit the limit, skip LLM and use fallback
+        if len(self.request_timestamps) >= 8:
+            logger.debug(f"⏳ Rate limit reached ({len(self.request_timestamps)} requests in window), using fallback")
+            return None
+        
+        # Record this request
+        self.request_timestamps.append(current_time)
+        
         try:
             prompt = self._create_prompt(name, context)
             
@@ -202,7 +236,18 @@ Generate ONLY the greeting text, nothing else:"""
             return greeting
             
         except Exception as e:
-            logger.error(f"❌ LLM generation failed: {e}")
+            error_str = str(e)
+            # Handle rate limit errors specifically
+            if '429' in error_str or 'quota' in error_str.lower() or 'rate limit' in error_str.lower():
+                self.last_rate_limit_error = time.time()
+                # Increase backoff time exponentially
+                self.rate_limit_backoff = min(self.rate_limit_backoff * 2, 60)  # Max 60 seconds
+                logger.warning(f"⏳ Rate limit hit, backing off for {self.rate_limit_backoff}s. Using template fallback.")
+                # Remove the request timestamp since it failed
+                if self.request_timestamps:
+                    self.request_timestamps.pop()
+            else:
+                logger.error(f"❌ LLM generation failed: {e}")
             return None
     
     def generate_birthday_greeting(self, name: str) -> Optional[str]:

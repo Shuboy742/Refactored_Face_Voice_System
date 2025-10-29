@@ -1,19 +1,19 @@
 {
   "001": {
     "enrolled_date": "2025-10-03T12:52:39.251701",
-    "times_recognized": 4700,
+    "times_recognized": 5245,
     "confidence_threshold": 0.8,
     "name": "Shubham Kambale",
     "last_updated": "2025-10-13T14:30:59.890162",
-    "last_recognized": "2025-10-15T14:17:12.216593"
+    "last_recognized": "2025-10-29T16:46:17.371278"
   },
   "002": {
     "enrolled_date": "2025-10-03T14:06:22.282598",
-    "times_recognized": 255,
+    "times_recognized": 274,
     "confidence_threshold": 0.8,
     "name": "Yash Amrutkar",
     "last_updated": "2025-10-03T14:06:22.282627",
-    "last_recognized": "2025-10-15T11:57:59.170823"
+    "last_recognized": "2025-10-29T12:21:08.377181"
   },
   "003": {
     "enrolled_date": "2025-10-03T14:17:07.163866",
@@ -25,11 +25,11 @@
   },
   "004": {
     "enrolled_date": "2025-10-07T11:33:15.057036",
-    "times_recognized": 144,
+    "times_recognized": 155,
     "confidence_threshold": 0.8,
     "name": "Prabhuraj Dhondge",
     "last_updated": "2025-10-07T11:33:15.057059",
-    "last_recognized": "2025-10-15T11:58:42.068624"
+    "last_recognized": "2025-10-29T12:19:42.370514"
   },
   "005": {
     "enrolled_date": "2025-10-14T16:52:13.510432",

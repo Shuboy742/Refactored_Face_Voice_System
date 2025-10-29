@@ -54,10 +54,10 @@ app_log.txt
 install_log.txt
 setup_log.txt
 
-# Environment files (keep .env template, exclude actual .env)
+# Environment files (NEVER commit .env files with API keys)
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 env_file
 
 # API Keys and sensitive data (IMPORTANT - NEVER COMMIT)
@@ -69,9 +69,15 @@ env_file
 *.db
 *.sqlite
 *.sqlite3
+facial_recognition.db
+
+# Runtime data files (exclude generated state)
 data/greeting_state.json
 data/fairness_tracking.json
-data/learned_devanagari_mappings.json
+data/name_devanagari_cache.json
+
+# Keep data directory structure
+!data/
 
 # Keep enrolled faces metadata
 !enrolled_faces/metadata.json
@@ -119,6 +125,12 @@ outputs/voice/speech_*.mp3
 # Sarvam AI generated files
 outputs/voice/*_*.mp3
 outputs/voice/test_*.mp3
+outputs/voice/*.mp3
+outputs/voice/*.wav
+
+# Keep outputs directory structure
+!outputs/
+!outputs/voice/
 
 # Exclude temporary documentation files
 *_SUMMARY.txt

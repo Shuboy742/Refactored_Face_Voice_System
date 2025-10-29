@@ -109,7 +109,7 @@ class FaceRecognitionModel:
             ).eval().to(self.device)
             
             # Face detection model (YOLO8n).pt
-            yolo_model_path = r"/home/stark/Desktop/Face_VoiceRecognition/Models/Face_Models/Face_Detect_best.pt"
+            yolo_model_path = r"/home/stark/Desktop/Sarvam_Greeting_agent/Models/Face_Models/Face_Detect_best.pt"
             if not os.path.exists(yolo_model_path):
                 raise FileNotFoundError(f"YOLO model not found at: {yolo_model_path}")
             
@@ -346,13 +346,14 @@ class FaceRecognitionModel:
             box = boxes[0]
             x1, y1, x2, y2 = map(int, box)
             
-            # Add padding to the bounding box
+            # Add 10% padding to the bounding box for better pose coverage
             h, w = img.shape[:2]
-            padding = 10
-            x1 = max(0, x1 - padding)
-            y1 = max(0, y1 - padding)
-            x2 = min(w, x2 + padding)
-            y2 = min(h, y2 + padding)
+            bw, bh = (x2 - x1), (y2 - y1)
+            pad = int(0.10 * max(bw, bh))
+            x1 = max(0, x1 - pad)
+            y1 = max(0, y1 - pad)
+            x2 = min(w, x2 + pad)
+            y2 = min(h, y2 + pad)
             
             face_crop = img[y1:y2, x1:x2]
             embedding = self.get_embedding(face_crop)
@@ -428,13 +429,14 @@ class FaceRecognitionModel:
                 box = boxes[0]
                 x1, y1, x2, y2 = map(int, box)
                 
-                # Add padding to the bounding box
+                # Add 10% padding to the bounding box for better pose coverage
                 h, w = img.shape[:2]
-                padding = 10
-                x1 = max(0, x1 - padding)
-                y1 = max(0, y1 - padding)
-                x2 = min(w, x2 + padding)
-                y2 = min(h, y2 + padding)
+                bw, bh = (x2 - x1), (y2 - y1)
+                pad = int(0.10 * max(bw, bh))
+                x1 = max(0, x1 - pad)
+                y1 = max(0, y1 - pad)
+                x2 = min(w, x2 + pad)
+                y2 = min(h, y2 + pad)
                 
                 face_crop = img[y1:y2, x1:x2]
                 embedding = self.get_embedding(face_crop)
@@ -481,11 +483,12 @@ class FaceRecognitionModel:
                         box = boxes[0]
                         x1, y1, x2, y2 = map(int, box)
                         h, w = best_img.shape[:2]
-                        padding = 10
-                        x1 = max(0, x1 - padding)
-                        y1 = max(0, y1 - padding)
-                        x2 = min(w, x2 + padding)
-                        y2 = min(h, y2 + padding)
+                        bw, bh = (x2 - x1), (y2 - y1)
+                        pad = int(0.10 * max(bw, bh))
+                        x1 = max(0, x1 - pad)
+                        y1 = max(0, y1 - pad)
+                        x2 = min(w, x2 + pad)
+                        y2 = min(h, y2 + pad)
                         face_crop = best_img[y1:y2, x1:x2]
                         self.save_face_image(face_id, face_crop, name, additional_metadata)
             
@@ -523,7 +526,7 @@ class FaceRecognitionModel:
                 recognition_threshold = 0.65  # Temporarily lowered for testing - was 0.75
                 
                 # Check for clear winner to prevent confusion between similar faces
-                margin_threshold = 0.15  # Minimum margin between 1st and 2nd match
+                margin_threshold = 0.10  # Minimum margin between 1st and 2nd match (allow slight pose variance)
                 has_clear_winner = True
                 
                 if len(query_result['matches']) > 1:
@@ -680,12 +683,13 @@ class FaceRecognitionModel:
                                 x2 = int(x2 * scale_x)
                                 y2 = int(y2 * scale_y)
                                 
-                                # Add padding
-                                padding = 5
-                                x1 = max(0, x1 - padding)
-                                y1 = max(0, y1 - padding)
-                                x2 = min(width, x2 + padding)
-                                y2 = min(height, y2 + padding)
+                                # Add 10% padding
+                                bw, bh = (x2 - x1), (y2 - y1)
+                                pad = int(0.10 * max(bw, bh))
+                                x1 = max(0, x1 - pad)
+                                y1 = max(0, y1 - pad)
+                                x2 = min(width, x2 + pad)
+                                y2 = min(height, y2 + pad)
                                 
                                 face_crop = frame[y1:y2, x1:x2]
                                 embedding = self.get_embedding(face_crop)
@@ -805,13 +809,14 @@ class FaceRecognitionModel:
                 for box in boxes:
                     x1, y1, x2, y2 = map(int, box)
                     
-                    # Add padding
+                    # Add 10% padding
                     h, w = img.shape[:2]
-                    padding = 10
-                    x1 = max(0, x1 - padding)
-                    y1 = max(0, y1 - padding)
-                    x2 = min(w, x2 + padding)
-                    y2 = min(h, y2 + padding)
+                    bw, bh = (x2 - x1), (y2 - y1)
+                    pad = int(0.10 * max(bw, bh))
+                    x1 = max(0, x1 - pad)
+                    y1 = max(0, y1 - pad)
+                    x2 = min(w, x2 + pad)
+                    y2 = min(h, y2 + pad)
                     
                     face_crop = img[y1:y2, x1:x2]
                     embedding = self.get_embedding(face_crop)

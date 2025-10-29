@@ -47,14 +47,14 @@ class ElevenLabsVoiceAssistant:
     
     def __init__(self, 
                  api_key: str,
-                 voice_id: str = "0ZOhGcBopt9S6GBK8tnj",
+                 voice_id: str = "MmQVkVZnQ0dUbfWzcW6f",
                  output_dir: str = "outputs/voice"):
         """
         Initialize ElevenLabs Voice Assistant
         
         Args:
             api_key: ElevenLabs API key
-            voice_id: Voice ID (default: Ayesha - Energetic Indian Voice)
+            voice_id: Voice ID (default: Zara - Professional Voice)
             output_dir: Directory to save generated audio files
         """
         if not api_key:
@@ -81,7 +81,7 @@ class ElevenLabsVoiceAssistant:
         self.available = self._verify_connection()
         
         logger.info("✅ ElevenLabs Voice Assistant initialized")
-        logger.info(f"   Voice: Ayesha - Energetic Indian Voice")
+        logger.info(f"   Voice: Zara - Professional Voice")
         logger.info(f"   Voice ID: {self.voice_id}")
         logger.info(f"   Status: {'✓ Connected' if self.available else '✗ Connection Failed'}")
         logger.info(f"   Audio Playback: {'✓' if PYGAME_AVAILABLE else '✗'}")
@@ -100,7 +100,7 @@ class ElevenLabsVoiceAssistant:
             if response.status_code == 200:
                 logger.info(f"✅ Connected to ElevenLabs")
                 logger.info(f"   Voice ID: {self.voice_id}")
-                logger.info(f"   Voice: Ayesha - Energetic Indian Voice")
+                logger.info(f"   Voice: Zara - Professional Voice")
                 return True
             elif response.status_code == 401:
                 # API key might have limited permissions but could still work for TTS
@@ -181,7 +181,7 @@ class ElevenLabsVoiceAssistant:
             return False
         
         try:
-            logger.debug(f"🎤 Generating with ElevenLabs (Ayesha): {text[:50]}...")
+            logger.debug(f"🎤 Generating with ElevenLabs (Zara): {text[:50]}...")
             
             # Choose voice generation method: Descriptive or Emotion-based
             if voice_description and VOICE_DESCRIPTION_AVAILABLE:
@@ -226,7 +226,7 @@ class ElevenLabsVoiceAssistant:
                     if chunk:
                         f.write(chunk)
             
-            logger.info(f"✅ ElevenLabs generation successful (Ayesha - {emotion})")
+            logger.info(f"✅ ElevenLabs generation successful (Zara - {emotion})")
             return True
             
         except requests.Timeout:
@@ -422,7 +422,7 @@ class ElevenLabsVoiceAssistant:
             
             return {
                 "voice_engine": "ElevenLabs",
-                "voice_name": "Ayesha - Energetic Indian Voice",
+                "voice_name": "Zara - Professional Voice",
                 "voice_id": self.voice_id,
                 "available": self.available,
                 "audio_generated_today": audio_count,
@@ -463,7 +463,7 @@ def get_elevenlabs_voice_assistant(
             api_key = os.getenv('ELEVEN_API_KEY')
         
         if voice_id is None:
-            voice_id = os.getenv('VOICE_ID', '0ZOhGcBopt9S6GBK8tnj')
+            voice_id = os.getenv('VOICE_ID', 'MmQVkVZnQ0dUbfWzcW6f')
         
         if not api_key:
             raise ValueError("ElevenLabs API key required. Set ELEVEN_API_KEY env variable or pass api_key parameter")
