@@ -122,23 +122,7 @@ Each appearance triggers a unique greeting based on appearance count:
 
 ### API Keys Required
 
-1. **ElevenLabs API Key** - For primary voice synthesis (Zara)
-   - Sign up: https://elevenlabs.io/
-   - Get key: https://elevenlabs.io/app/settings/api-keys
-   
-2. **Azure Speech Key** - For fallback voice synthesis
-   - Sign up: https://azure.microsoft.com/en-us/services/cognitive-services/speech-services/
-   - Get key: Azure Portal → Cognitive Services → Speech Services
-
-3. **Sarvam AI API Key** - For Indian TTS fallback
-   - Sign up: https://sarvam.ai/
-   - Get key: Dashboard → API Keys
-
-4. **Gemini API Key** - For LLM-powered greetings
-   - Get key: https://ai.google.dev/
-   - Free tier: 60 requests/minute
-
-5. **Pinecone API Key** - For face embeddings database
+1. **Pinecone API Key** - For face embeddings database
    - Sign up: https://www.pinecone.io/
    - Create index: dimension=512, metric=cosine
 
@@ -317,13 +301,8 @@ stable_detection_required_frames = 3  # frames
 Voice priority is configured in `services/multi_voice_orchestrator.py`:
 
 ```python
-primary_provider = VoiceProvider.ELEVENLABS  # Zara
-fallback_providers = [
-    VoiceProvider.AZURE,      # NeerjaNeural
-    VoiceProvider.SARVAM,     # Anushka
-    VoiceProvider.XTTS,       # Sulafat clone
-    VoiceProvider.GTTS        # Google TTS
-]
+primary_provider = VoiceProvider.EDGE
+fallback_providers = [VoiceProvider.GTTS]
 ```
 
 ---
@@ -339,18 +318,13 @@ Sarvam_Greeting_agent/
 ├── face_recognition_advanced.html  # Web interface
 │
 ├── services/                       # Core services
-│   ├── multi_voice_orchestrator.py  # Main voice coordinator (Priority-based)
-│   ├── elevenlabs_voice_assistant.py  # ElevenLabs TTS (Primary - Zara)
-│   ├── azure_voice_assistant.py    # Azure TTS (Fallback 1)
-│   ├── sarvam_voice_assistant.py   # Sarvam AI TTS (Fallback 2)
-│   ├── xtts_voice_cloner.py        # XTTS-v2 Sulafat clone (Fallback 3)
-│   ├── production_voice_assistant.py  # gTTS wrapper (Fallback 4)
-│   ├── smart_message_orchestrator.py  # LLM message generation
+│   ├── multi_voice_orchestrator.py  # Voice coordinator (Edge → gTTS)
+│   ├── edge_tts_voice_assistant.py  # Edge‑TTS helper
+│   ├── production_voice_assistant.py  # gTTS wrapper
 │   ├── greeting_manager.py         # Greeting history & tracking
-│   ├── llm_message_generator.py    # Gemini LLM integration
-│   ├── marathi_name_translator.py  # Devanagari translation
+│   ├── marathi_name_translator.py  # Devanagari translation (optional)
 │   ├── pronunciation_mapper.py     # Phonetic fallback system
-│   ├── message_generator.py        # Template-based messages
+│   ├── pronunciation_mapper.py     # Phonetic fallback system
 │   ├── emotion_detection_sentiment.py  # Emotion detection
 │   ├── fairness_tracker.py         # Fairness monitoring
 │   ├── db_users.py                 # Database operations
@@ -397,7 +371,7 @@ Sarvam_Greeting_agent/
 ### Voice & Greetings
 
 - **GET** `/api/voice-greetings/latest` - Get latest greeting audio
-- **GET** `/outputs/voice/<filepath>` - Serve audio files
+- **GET** `/outputs/voice/<filepath>` - Serve audio files (supports HTTP Range)
 - **GET** `/api/live-camera/voice/status` - Voice service status
 
 ### Analytics
@@ -410,22 +384,19 @@ Sarvam_Greeting_agent/
 
 ## 🎤 Voice System Details
 
-### Primary: ElevenLabs (Zara Voice)
+### Primary: Edge‑TTS (en‑IN‑NeerjaNeural)
 
 - **Quality**: ⭐⭐⭐⭐⭐ Excellent (Natural & Expressive)
-- **Voice**: Zara - Professional Voice
-- **Voice ID**: `MmQVkVZnQ0dUbfWzcW6f`
-- **Generation Time**: 1-2 seconds
-- **Characteristics**: Natural, professional, expressive
-- **File Format**: MP3 (44.1 kHz, 128 kbps)
+- **Voice**: Indian English Female (Neerja)
+- **Latency**: ~1–2 seconds
+- **File Format**: MP3
 
-### Fallback 1: Azure Cognitive Services (NeerjaNeural)
+### Fallback: gTTS (Google Text‑to‑Speech)
 
-- **Quality**: ⭐⭐⭐⭐⭐ Excellent
-- **Voice**: NeerjaNeural (Indian English Female)
-- **Region**: Central India
-- **Generation Time**: 1-2 seconds
-- **File Format**: WAV
+- **Quality**: ⭐⭐⭐⭐ Very Good
+- **Accent**: Indian English
+- **Latency**: ~1–2 seconds
+- **File Format**: MP3
 
 ### Fallback 2: Sarvam AI (Anushka Speaker)
 
@@ -475,8 +446,8 @@ python3 -c "from model3 import current_model; print(current_model.model_loaded)"
    - Expected: Different greeting each time based on appearance count
 
 3. **Voice Fallback**:
-   - Disable ElevenLabs API key temporarily
-   - Expected: Falls back to Azure, then Sarvam, then XTTS, then gTTS
+   - Temporarily force Edge‑TTS failure
+   - Expected: Falls back to gTTS
 
 ---
 
@@ -519,10 +490,7 @@ lsof -ti:5000 | xargs kill -9
 - **Face Detection**: ~50-100ms per frame (CPU)
 - **Face Recognition**: ~200-300ms per face (CPU)
 - **Emotion Detection**: ~100-150ms per face (CPU)
-- **Voice Generation (ElevenLabs)**: ~1-2 seconds ⚡
-- **Voice Generation (Azure)**: ~1-2 seconds ⚡
-- **Voice Generation (Sarvam)**: ~2-3 seconds
-- **Voice Generation (XTTS-v2)**: ~40-50 seconds (CPU) / ~5-10 seconds (GPU)
+- **Voice Generation (Edge‑TTS)**: ~1-2 seconds ⚡
 - **Voice Generation (gTTS)**: ~1-2 seconds
 
 ### Optimization Tips
@@ -555,10 +523,7 @@ facenet-pytorch==2.5.3
 ultralytics==8.0.196
 pinecone-client==5.0.1
 transformers==4.33.0
-google-generativeai
-sarvamai>=0.1.0
-elevenlabs==1.9.0
-azure-cognitiveservices-speech
+edge-tts==6.1.9
 gtts==2.5.0
 TTS==0.22.0
 pydub==0.25.1
@@ -591,13 +556,10 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🙏 Acknowledgments
 
-- **ElevenLabs**: Primary voice synthesis (Zara)
-- **Azure Cognitive Services**: Fallback voice synthesis
-- **Sarvam AI**: Indian TTS fallback
+- **Edge‑TTS**: Primary voice synthesis
 - **YOLO**: Face detection model
 - **FaceNet**: Face recognition embeddings
-- **Coqui TTS**: Voice cloning (XTTS-v2 fallback)
-- **Google Gemini**: LLM for unique greetings
+- **gTTS**: Reliable fallback TTS
 - **Pinecone**: Vector database
 - **Flask**: Web framework
 - **gTTS**: Reliable fallback TTS
