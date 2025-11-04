@@ -6,7 +6,7 @@
 [![Flask](https://img.shields.io/badge/Flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An advanced AI-powered face recognition and voice greeting system featuring emotion detection, multi-voice TTS with Indian English accent, and intelligent sequential greetings for Stark Digital Media Services Private Limited.
+An advanced AI-powered face recognition and voice greeting system featuring fast detection, simplified two-voice TTS (Edge‑TTS → gTTS), and clean time‑based greetings for Stark Digital Media Services Private Limited.
 
 ---
 
@@ -45,21 +45,12 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
   - Pattern recognition for Marathi surnames (-le, -kar, -av, etc.)
   - User feedback learning for continuous improvement
 
-### 🤖 Intelligent Sequential Greeting Flow
-Each appearance triggers a unique greeting based on appearance count:
+### 🤖 Smart Greeting Logic (Simplified)
 
-1. **Appearance 0**: Welcome message - "Hello {name}, welcome to our office Stark Digital Media Services Private Limited."
-2. **Appearance 1**: Time-based greeting - "Good morning/afternoon/evening {name}! Great to see you again!"
-3. **Appearance 2**: Positive thought - Motivational messages
-4. **Appearance 3**: Work question - "How's your day going? Making great progress?"
-5. **Appearance 4**: Joke - Light-hearted humor
-6. **Appearance 5+**: Motivational messages - Rotated inspirational quotes
-
-**Special Features**:
-- LLM-Powered Messages: Unique greetings using Gemini Flash (with rate limiting)
-- Emotion Adaptation: Comfort sad employees, motivate when needed
-- Audio Duration Tracking: Calculates greeting length for proper timing
-- Sequential Appearance Tracking: Each appearance gets unique greeting
+- Known face: “Hello {name}, Good {time}.” (Immediate greet on detection)
+- Unknown/no face: After 2 seconds without any recognized face, plays Stark Digital services intro
+- No thoughts/jokes/birthdays; just time‑based greetings
+- Overlap prevention: next greeting waits until previous audio finishes (plus 3s)
 - Browser-based audio playback
 
 ---
@@ -84,9 +75,8 @@ Each appearance triggers a unique greeting based on appearance count:
 └────────┘ └────────┘ └──────────┘ └──────────────────────┘
                                             │
 ┌───────────────────────────────────────────▼─────────────────┐
-│              Smart Message Orchestrator                    │
-│  - Appearance tracking    - Sequential flow                  │
-│  - Greeting Manager       - Type tracking                    │
+│              Greeting Manager                              │
+│  - Overlap prevention   - Unknown 2s grace                   │
 └──────────┬────────────────────────────────┬─────────────────┘
            │                                │
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
