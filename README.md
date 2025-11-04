@@ -26,19 +26,9 @@ An advanced AI-powered face recognition and voice greeting system featuring emot
 - Adaptive greeting responses based on detected emotions
 - Sentiment-based emotion fallback
 
-### 🎤 Advanced Multi-Voice System (Priority-Based Fallback)
-- **Primary Voice**: ElevenLabs Zara (Professional Voice)
-  - Voice ID: `MmQVkVZnQ0dUbfWzcW6f`
-  - Natural, professional, expressive
-  - Generation Time: 1-2 seconds
-  - File Format: MP3 (44.1 kHz, 128 kbps)
-  
-- **Fallback Chain** (100% uptime guarantee):
-  1. **ElevenLabs Zara** (Primary) ✅
-  2. **Azure Cognitive Services** (NeerjaNeural) ⚡
-  3. **Sarvam AI Bulbul v2** (Anushka Speaker) 🇮🇳
-  4. **Coqui XTTS-v2** (Sulafat voice clone) 🎭
-  5. **gTTS** (Indian English) 🔄
+### 🎤 Voice System (Simplified)
+- **Primary Voice**: Edge‑TTS (en‑IN‑NeerjaNeural)
+- **Fallback**: gTTS (Indian English)
 
 - **Smart Greeting Timing**:
   - Audio duration-aware cooldown
@@ -102,10 +92,9 @@ Each appearance triggers a unique greeting based on appearance count:
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
 │ LLM Message Gen     │          │  Multi-Voice Orchestrator │
 │ (Gemini Flash)      │          │  (Priority-Based Fallback) │
-│ - Unique messages   │          │  1. ElevenLabs (Zara)       │
-│ - Rate limited      │          │  2. Azure (NeerjaNeural)    │
-│ - Template fallback │          │  3. Sarvam AI (Anushka)     │
-└─────────────────────┘          │  4. XTTSv2 Sulafat Clone    │
+│ - (reserved)        │          │  1. Edge‑TTS (Primary)      │
+│                     │          │  2. gTTS (Fallback)         │
+└─────────────────────┘          │                             │
                                  │  5. gTTS Indian English     │
                                  └────────────────────────────┘
 ```
@@ -167,23 +156,6 @@ mkdir -p Models/Face_Models
 Create a `.env` file in the project root:
 
 ```env
-# Primary Voice: ElevenLabs Zara
-ELEVEN_API_KEY=your_elevenlabs_api_key_here
-VOICE_ID=MmQVkVZnQ0dUbfWzcW6f
-ELEVEN_VOICE_NAME=Zara
-
-# Azure Cognitive Services TTS (Fallback 1)
-AZURE_SPEECH_KEY=your_azure_speech_key_here
-AZURE_SPEECH_REGION=centralindia
-AZURE_VOICE_NAME=en-IN-NeerjaNeural
-
-# Sarvam AI TTS (Fallback 2)
-SARVAM_API_KEY=your_sarvam_api_key_here
-SARVAM_SPEAKER=anushka
-
-# Gemini AI (LLM for message generation)
-GEMINI_API_KEY=your_gemini_api_key_here
-
 # Face Recognition (Pinecone)
 PINECONE_API_KEY=your_pinecone_api_key_here
 PINECONE_ENVIRONMENT=your_pinecone_environment_here
@@ -398,28 +370,7 @@ Sarvam_Greeting_agent/
 - **Latency**: ~1–2 seconds
 - **File Format**: MP3
 
-### Fallback 2: Sarvam AI (Anushka Speaker)
-
-- **Quality**: ⭐⭐⭐⭐ Very Good
-- **Model**: Bulbul v2
-- **Speaker**: Anushka (Energetic, professional female voice)
-- **Generation Time**: 2-3 seconds
-- **File Format**: MP3
-
-### Fallback 3: Coqui XTTS-v2 (Sulafat Voice Clone)
-
-- **Quality**: ⭐⭐⭐⭐⭐ Excellent
-- **Voice**: Sulafat (Cloned from reference audio)
-- **Generation Time**: 40-50 seconds (CPU) / 5-10 seconds (GPU)
-- **File Format**: WAV (22.05 kHz)
-
-### Fallback 4: gTTS (Google Text-to-Speech)
-
-- **Quality**: ⭐⭐⭐⭐ Very Good
-- **Accent**: Indian English
-- **Generation Time**: 1-2 seconds
-- **Reliability**: 100% (offline capable)
-- **File Format**: MP3
+<!-- Removed other providers: Sarvam, XTTS; only Edge‑TTS and gTTS are used -->
 
 ---
 
@@ -583,18 +534,13 @@ For issues or questions:
 
 ---
 
-## 🚀 What's New in v3.0
+## 🚀 What's New
 
-✨ **Multi-Voice Orchestrator** - Priority-based fallback system (5 voices)  
-✨ **ElevenLabs Zara** - Primary professional voice  
-✨ **Azure Cognitive Services** - Fallback voice support  
+✨ **Edge‑TTS Primary + gTTS Fallback**  
 ✨ **Audio Duration Tracking** - Prevents overlapping greetings  
-✨ **Sequential Greeting System** - Unique greeting per appearance  
-✨ **Marathi Devanagari Translation** - Perfect name pronunciation  
-✨ **Rate-Limited LLM** - Automatic fallback to templates  
-✨ **Stable Face Detection** - Robust 45° angle detection  
-✨ **Greeting Manager** - Tracks appearance count and greeting types  
-✨ **Smart Message Orchestrator** - Context-aware greeting generation  
+✨ **Simple Time‑Based Greeting** - “Hello {name}, Good {time}.”  
+✨ **Marathi/Phonetic Name Handling** for correct pronunciation  
+✨ **Stable Face Detection** and fairness‑aware selection  
 
 ---
 
