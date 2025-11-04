@@ -224,20 +224,6 @@ Navigate to: **http://localhost:5000**
 2. Click **"Start Camera"**
 3. Allow camera permissions
 4. Face detection and greetings will start automatically
-
-### Greeting Flow Example
-
-**Employee: Shubham Kambale**
-
-| Appearance | Time | Emotion | Greeting Type | Message |
-|------------|------|---------|---------------|---------|
-| 1st (Ever) | 9:00 AM | Neutral | welcome | "Hello शुभम कांबळे, welcome to our office Stark Digital Media Services Private Limited." |
-| 2nd | 9:05 AM | Neutral | time_based | "Good morning शुभम कांबळे! Great to see you again!" |
-| 3rd | 9:10 AM | Happy | positive_thought | "शुभम कांबळे, keep up the fantastic work! You're doing amazing!" |
-| 4th | 9:15 AM | Happy | work_question | "शुभम कांबळे, how's your day going? Making great progress?" |
-| 5th | 9:20 AM | Neutral | joke | "शुभम कांबळे, why don't programmers like nature? It has too many bugs! 😄" |
-| 6th+ | 9:25 AM | Neutral | motivation | "शुभम कांबळे, you're unstoppable! Keep pushing forward!" |
-
 ---
 
 ## 🎛️ Configuration
