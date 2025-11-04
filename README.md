@@ -49,7 +49,6 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 
 - Known face: “Hello {name}, Good {time}.” (Immediate greet on detection)
 - Unknown/no face: After 2 seconds without any recognized face, plays Stark Digital services intro
-- No thoughts/jokes/birthdays; just time‑based greetings
 - Overlap prevention: next greeting waits until previous audio finishes (plus 3s)
 - Browser-based audio playback
 
@@ -82,7 +81,8 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
 │ LLM Message Gen     │          │  Multi-Voice Orchestrator │
 │ (Gemini Flash)      │          │  (Priority-Based Fallback) │
-│ - (reserved)        │          │  1. Edge‑TTS (Primary)      │
+│ - (reserved)        │          │  1. Edge‑TTS (Primary) 
+│ IF else Condition
 │                     │          │  2. gTTS (Fallback)         │
 └─────────────────────┘          │                             │
                                  │  5. gTTS Indian English     │
@@ -518,7 +518,7 @@ For issues or questions:
 
 ## 🎉 Credits
 
-**Developed by**: Stark Digital Media Services Private Limited  
+**Developed by**: Shubham Kamble-Stark Digital Media Services Private Limited  
 **Version**: 3.0  
 **Last Updated**: October 2025
 
