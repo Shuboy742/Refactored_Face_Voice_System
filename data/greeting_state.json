@@ -1,156 +1,290 @@
 {
   "001": {
-    "name": "Shubham Kambale",
-    "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-15T14:17:02.635312",
+    "name": "Shubham Kamble",
+    "first_seen_date": "2025-11-03",
+    "last_greeted": "2025-11-04T19:14:37.571960",
     "greetings_today": [
       {
-        "type": "time_based",
-        "text": "Hello \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
-        "timestamp": "2025-10-15T11:08:52.962037"
+        "type": "time_simple",
+        "text": "Good morning \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T11:18:19.640318"
       },
       {
-        "type": "positive_thought",
-        "text": "Here's a fun one for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: What do you call a bear with no teeth? A gummy bear!",
-        "timestamp": "2025-10-15T11:57:14.581083"
+        "type": "time_simple",
+        "text": "Good morning \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T11:38:40.374709"
       },
       {
-        "type": "work_question",
-        "text": "Daily inspiration for you \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947: Today is your opportunity to build the tomorrow you want.",
-        "timestamp": "2025-10-15T12:07:14.110565"
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T12:00:45.442757"
       },
       {
-        "type": "joke",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to make you smile: Why don't skeletons fight each other? They don't have the guts!",
-        "timestamp": "2025-10-15T13:06:43.342497"
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T14:23:01.254777"
       },
       {
-        "type": "motivation",
-        "text": "Hey \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's some motivation for you: The future belongs to those who believe in the beauty of their dreams.",
-        "timestamp": "2025-10-15T13:07:58.742164"
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T14:42:17.400018"
       },
       {
-        "type": "motivation",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's your quote for the day: Every day may not be good, but there's something good in every day.",
-        "timestamp": "2025-10-15T14:17:02.635312"
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:00:04.694173"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:00:16.208640"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:00:29.361401"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:00:32.152472"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:00:42.056923"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:08:55.645316"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:13:18.585295"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:02.280702"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:05.105051"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:08.724154"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:34.970315"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:46.524937"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:49.664488"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:51.983297"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
+        "timestamp": "2025-11-04T15:23:54.756998"
+      },
+      {
+        "type": "time_simple",
+        "text": "Good afternoon Shoo-bhum Kamblay, hope you have a good day.",
+        "timestamp": "2025-11-04T15:39:03.687155"
+      },
+      {
+        "type": "time_simple",
+        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
+        "timestamp": "2025-11-04T15:44:58.402498"
+      },
+      {
+        "type": "time_simple",
+        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
+        "timestamp": "2025-11-04T15:53:25.369771"
+      },
+      {
+        "type": "time_simple",
+        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
+        "timestamp": "2025-11-04T15:53:29.310967"
+      },
+      {
+        "type": "time_simple",
+        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
+        "timestamp": "2025-11-04T15:53:33.675962"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
+        "timestamp": "2025-11-04T15:58:38.109703"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
+        "timestamp": "2025-11-04T15:58:40.420363"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
+        "timestamp": "2025-11-04T15:58:44.206060"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kamblay, Good afternoon.",
+        "timestamp": "2025-11-04T16:01:27.448681"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:06:14.666453"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:06:18.781480"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:06:24.626699"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:06:33.947990"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:06:42.170272"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:26:25.372591"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:26:28.127617"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:39:53.543264"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:39:56.253780"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:39:58.577116"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:40:00.961650"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:40:04.851694"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:50:47.361091"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:50:50.862364"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:50:52.862600"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:50:55.292651"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:50:58.022421"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good afternoon.",
+        "timestamp": "2025-11-04T16:51:02.318474"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good evening.",
+        "timestamp": "2025-11-04T17:16:18.823060"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good evening.",
+        "timestamp": "2025-11-04T19:14:31.519341"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham Kaamble, Good evening.",
+        "timestamp": "2025-11-04T19:14:37.571960"
       }
     ],
-    "total_greetings": 45,
+    "total_greetings": 53,
     "greeting_types_used": [
-      "time_based",
-      "positive_thought",
-      "work_question",
-      "joke",
-      "motivation"
+      "time_simple"
     ],
     "is_new_employee": false
   },
   "002": {
     "name": "Yash Amrutkar",
-    "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-15T11:57:44.977657",
+    "first_seen_date": "2025-11-04",
+    "last_greeted": "2025-11-04T17:02:48.482872",
     "greetings_today": [
       {
-        "type": "time_based",
-        "text": "Hello \u092f\u0936 \u0905\u092e\u0943\u0924\u0915\u0930, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
-        "timestamp": "2025-10-15T11:57:24.481504"
+        "type": "time_simple",
+        "text": "Hello Yush Am-rut-kar, Good afternoon.",
+        "timestamp": "2025-11-04T16:52:10.553577"
       },
       {
-        "type": "positive_thought",
-        "text": "Here's a fun one for you \u092f\u0936 \u0905\u092e\u0943\u0924\u0915\u0930: Why don't eggs tell jokes? They'd crack each other up!",
-        "timestamp": "2025-10-15T11:57:44.977657"
-      }
-    ],
-    "total_greetings": 12,
-    "greeting_types_used": [
-      "time_based",
-      "positive_thought"
-    ],
-    "is_new_employee": false
-  },
-  "004": {
-    "name": "Prabhuraj Dhondge",
-    "first_seen_date": "2025-10-13",
-    "last_greeted": "2025-10-15T11:58:27.907702",
-    "greetings_today": [
-      {
-        "type": "time_based",
-        "text": "Hello \u092a\u094d\u0930\u092d\u0941\u0930\u093e\u091c \u0922\u094b\u0902\u0921\u0917\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
-        "timestamp": "2025-10-15T11:58:07.944364"
+        "type": "time_simple",
+        "text": "Hello Yush Am-rut-kar, Good afternoon.",
+        "timestamp": "2025-11-04T16:52:21.501450"
       },
       {
-        "type": "positive_thought",
-        "text": "\u092a\u094d\u0930\u092d\u0941\u0930\u093e\u091c \u0922\u094b\u0902\u0921\u0917\u0947, check this out: Why did the coffee file a police report? It got mugged!",
-        "timestamp": "2025-10-15T11:58:27.907702"
-      }
-    ],
-    "total_greetings": 5,
-    "greeting_types_used": [
-      "time_based",
-      "positive_thought"
-    ],
-    "is_new_employee": false
-  },
-  "005": {
-    "name": "Anjali Jadhav",
-    "first_seen_date": "2025-10-14",
-    "last_greeted": "2025-10-15T12:09:32.599074",
-    "greetings_today": [
-      {
-        "type": "time_based",
-        "text": "Hello Anjali Jaa-dhav, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good afternoon!",
-        "timestamp": "2025-10-15T12:09:32.599074"
-      }
-    ],
-    "total_greetings": 2,
-    "greeting_types_used": [
-      "time_based"
-    ],
-    "is_new_employee": false
-  },
-  "test_001": {
-    "name": "Shubham Kamble",
-    "first_seen_date": "2025-10-14",
-    "last_greeted": "2025-10-14T18:08:47.090144",
-    "greetings_today": [
-      {
-        "type": "welcome_company",
-        "text": "Hello \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good evening!",
-        "timestamp": "2025-10-14T18:01:02.875376"
-      },
-      {
-        "type": "positive_thought",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, check this out: Why did the math book look sad? Because it had too many problems!",
-        "timestamp": "2025-10-14T18:03:51.150933"
-      },
-      {
-        "type": "work_question",
-        "text": "\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, here's something to ponder: Start your day with a smile and end it with wine... just kidding, more smiles!",
-        "timestamp": "2025-10-14T18:08:47.090144"
+        "type": "time_simple",
+        "text": "Hello Yash Am-rut-kar, Good evening.",
+        "timestamp": "2025-11-04T17:02:48.482872"
       }
     ],
     "total_greetings": 3,
     "greeting_types_used": [
-      "welcome_company",
-      "positive_thought",
-      "work_question"
-    ],
-    "is_new_employee": false
-  },
-  "003": {
-    "name": "Kunal Mane",
-    "first_seen_date": "2025-10-15",
-    "last_greeted": "2025-10-15T11:58:35.778866",
-    "greetings_today": [
-      {
-        "type": "welcome_company",
-        "text": "Hello \u0915\u0941\u0923\u093e\u0932 \u092e\u093e\u0928\u0947, welcome to Stark Digital Media Services Private Limited! Hope you have a great day. Good morning!",
-        "timestamp": "2025-10-15T11:58:35.778866"
-      }
-    ],
-    "total_greetings": 1,
-    "greeting_types_used": [
-      "welcome_company"
+      "time_simple"
     ],
     "is_new_employee": false
   }

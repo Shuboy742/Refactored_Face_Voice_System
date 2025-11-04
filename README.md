@@ -637,3 +637,20 @@ For issues or questions:
 ---
 
 **🎤 Make your employees feel special with AI-powered personalized greetings! ✨**
+
+---
+
+## 🔄 Recent Updates (Nov 2025)
+
+- Voice stack simplified: Primary Edge‑TTS (en‑IN‑NeerjaNeural), fallback gTTS only. Removed ElevenLabs/Azure/Sarvam/XTTS paths from runtime.
+- Greeting text simplified: “Hello {name}, Good {time}.”
+- Immediate known‑face greet (0s, 1 frame); Unknown waits 2s before announcement to avoid false unknowns.
+- Overlap protection: greetings wait until the previous audio finishes; unknown announcements are cancelled when any recognized face appears.
+- Name handling:
+  - Uses `services/pronunciation_mapper.py` with Marathi‑aware heuristics; added fixes for Kamble/Kambale → “Kaamble”, Yash remains “Yash”, Amrutkar → “Am‑rut‑kar”.
+  - Resolves name from `enrolled_faces/metadata.json` by face id if missing/Unknown.
+- Audio streaming: `/outputs/voice/<path>` now supports HTTP Range requests for smooth browser playback.
+- UI cleanup: Web UI shows only “Main Processing” and “Live Camera” tabs (Batch/Analytics/Database/Features removed).
+- Threshold tuning: greet threshold aligned to ≥0.50 confidence; recognition improved for borderline cases.
+
+If you add a new employee, update `enrolled_faces/metadata.json` and they’ll be greeted immediately on detection.

@@ -21,10 +21,11 @@ class PronunciationMapper:
     # Key: Display name, Value: Phonetic pronunciation for TTS
     PRONUNCIATION_MAP = {
         # Current Employees (Verified)
-        # Shubham Kambale (शुभम कांबळे)
-        # Pronunciation verified: "Kamblay" (कांबळे)
-        'Shubham Kambale': 'Shubham Kamblay',
-        'Kambale': 'Kamblay',
+        # Shubham Kambale/Kamble (शुभम कांबळे)
+        # Pronunciation target: "Shubham Kaamble"
+        'Shubham Kambale': 'Shubham Kaamble',
+        'Shubham Kamble': 'Shubham Kaamble',
+        'Kambale': 'Kaamble',
         
         # Prabhuraj Dhondge (प्रभुराज ढोंडगे)
         'Prabhuraj Dhondge': 'Prabhu-raaj Dhon-gay',
@@ -35,7 +36,7 @@ class PronunciationMapper:
         'Mane': 'Maa-nay',
         
         # Yash Amrutkar (यश अमृतकर)
-        'Yash Amrutkar': 'Yush Am-rut-kar',
+        'Yash Amrutkar': 'Yash Am-rut-kar',
         'Amrutkar': 'Am-rut-kar',
         
         # Common Marathi Surnames
@@ -47,7 +48,7 @@ class PronunciationMapper:
         'Kulkarni': 'Kul-kar-nee',
         'Deshmukh': 'Desh-mukh',
         'Chavan': 'Cha-van',
-        'Kamble': 'Kamblay',  # Another common spelling (same pronunciation)
+        'Kamble': 'Kaamble',
         'Bhosale': 'Bhoh-slay',
         'Gaikwad': 'Gaik-waad',
         'Sawant': 'Saa-want',
@@ -70,10 +71,11 @@ class PronunciationMapper:
         'Rajankar': 'Raa-jan-kar',
         
         # Common Marathi First Names
-        'Shubham': 'Shoo-bhum',
+        # Keep natural pronunciation for first name
+        'Shubham': 'Shubham',
         'Prabhuraj': 'Prabhu-raaj',
         'Kunal': 'Koo-nal',
-        'Yash': 'Yush',
+        'Yash': 'Yash',
         'Rushikesh': 'Roo-shi-kaysh',
         'Tejas': 'Tay-jas',
         'Soham': 'Soh-hum',
@@ -87,9 +89,51 @@ class PronunciationMapper:
         # Common variations
         'Deshmukh Piyush': 'Desh-mukh Pee-yush',
         'Bairagi Rushikesh': 'Bai-raa-gee Roo-shi-kaysh',
-        'Meshram Yash': 'May-shraam Yush',
+        'Meshram Yash': 'May-shraam Yash',
         'Rajankar Vedant': 'Raa-jan-kar Vay-dant',
     }
+    
+    @staticmethod
+    def _apply_marathi_heuristics(word: str) -> str:
+        """Heuristic phonetic rules for common Marathi names/surnames when no explicit map exists.
+        Conservative rules targeting typical patterns: -kar, -le, -dge, -mane, -more, etc.
+        """
+        import re
+        original = word
+        lw = word.strip()
+        if not lw:
+            return word
+        # Preserve capitalization (capitalize first letter only if original was capitalized)
+        cap_first = original[0].isupper()
+        lw = lw.lower()
+        phon = lw
+
+        # 1) Special-case Kamble/Kambale → Kaamble
+        if re.fullmatch(r"kamble|kambale", lw):
+            phon = "kaamble"
+        # 2) -kar endings: split for clarity (e.g., Amrutkar → Am-rut-kar)
+        elif lw.endswith("kar") and len(lw) > 3:
+            stem = lw[:-3]
+            # Insert hyphen before kar for clearer articulation
+            phon = f"{stem}-kar"
+        # 3) -dge ending (Dhondge → Dhon-gay)
+        elif lw.endswith("dge"):
+            phon = lw[:-3] + "-gay"
+        # 4) -le ending → -lay (Bhosale→Bho-sa-lay; Kale→Kaa-lay handled in map but keep generic)
+        elif lw.endswith("le"):
+            # If preceding has 'a', lengthen to 'aa' for common Marathi sound
+            if len(lw) >= 3 and lw[-3] == 'a':
+                phon = lw[:-2].replace("a", "aa", 1) + "lay"
+            else:
+                phon = lw[:-2] + "lay"
+        # 5) -ne ending sometimes pronounced -nay (Mane→Maa-nay handled by map; generic fallback)
+        elif lw.endswith("ne"):
+            phon = lw[:-2] + "nay"
+
+        # Restore capitalization
+        if cap_first:
+            phon = phon[:1].upper() + phon[1:]
+        return phon
     
     @staticmethod
     def get_tts_name(display_name: str) -> str:
@@ -125,8 +169,12 @@ class PronunciationMapper:
             logger.debug(f"📢 Using phonetic: '{display_name}' → '{phonetic}'")
             return phonetic
         
-        # No mapping found, use original
-        return display_name
+        # No mapping found, apply heuristics per word
+        heuristic_words = [PronunciationMapper._apply_marathi_heuristics(w) for w in words]
+        heuristic_join = ' '.join(heuristic_words)
+        if heuristic_join != display_name:
+            logger.debug(f"📢 Heuristic phonetic: '{display_name}' → '{heuristic_join}'")
+        return heuristic_join
     
     @staticmethod
     def add_pronunciation(display_name: str, phonetic_name: str):

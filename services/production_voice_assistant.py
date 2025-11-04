@@ -95,7 +95,16 @@ class ProductionVoiceAssistant:
             return False
         
         try:
-            logger.debug(f"🎤 Generating with gTTS (Indian English): {text[:50]}...")
+            # Strip SSML if present (fallback from Edge SSML)
+            try:
+                import re
+                if text.strip().startswith('<'):
+                    text = re.sub(r"<[^>]+>", " ", text)
+                    text = " ".join(text.split())
+            except Exception:
+                pass
+
+            logger.debug(f"🎤 Generating with gTTS (Indian English): {text[:80]}...")
             
             # Generate with Indian English accent (female voice)
             tts = gTTS(

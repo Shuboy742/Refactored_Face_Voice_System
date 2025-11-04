@@ -57,11 +57,8 @@ try:
     
     # Initialize Multi-Voice orchestrator with correct priority order
     multi_voice_orchestrator = get_multi_voice_orchestrator(
-        primary_provider=VoiceProvider.ELEVENLABS,
+        primary_provider=VoiceProvider.EDGE,
         fallback_providers=[
-            VoiceProvider.AZURE,
-            VoiceProvider.SARVAM,
-            VoiceProvider.XTTS,
             VoiceProvider.GTTS
         ],
         force_refresh=True
@@ -71,12 +68,8 @@ try:
     class GreetingOrchestratorAdapter:
         def __init__(self, orchestrator):
             self.orchestrator = orchestrator
-            # Message generator with sequencing
-            try:
-                from services.smart_message_orchestrator import get_smart_message_orchestrator
-                self.message_orchestrator = get_smart_message_orchestrator(GEMINI_API_KEY)
-            except Exception:
-                self.message_orchestrator = None
+            # Disable unique/LLM greetings per requirement (simple time-based only)
+            self.message_orchestrator = None
             # Greeting manager for appearance tracking
             try:
                 from services.greeting_manager import get_greeting_manager
@@ -89,48 +82,55 @@ try:
                           voice_description: str = None) -> dict:
             """Adapter method to maintain compatibility with existing app code"""
             try:
-                # Generate greeting text with proper sequencing
-                greeting_text = None
+                # Ensure we have a display name; if missing/Unknown, try metadata lookup by face_id (supports dict or list formats)
+                if not employee_name or (isinstance(employee_name, str) and employee_name.strip().lower() == 'unknown'):
+                    try:
+                        from pathlib import Path
+                        import json
+                        meta_path = Path('enrolled_faces') / 'metadata.json'
+                        if meta_path.exists():
+                            raw = meta_path.read_text(encoding='utf-8')
+                            data = json.loads(raw) if raw.strip() else {}
+                            meta_name = None
+                            # Format 1: mapping {"001": {"name": "..."}}
+                            if isinstance(data, dict):
+                                info = data.get(str(employee_id)) or data.get(employee_id)
+                                if isinstance(info, dict):
+                                    meta_name = info.get('name') or info.get('displayName')
+                                elif isinstance(info, str):
+                                    meta_name = info
+                            # Format 2: list of entries [{"id": "001", "name": "..."}, ...]
+                            if meta_name is None and isinstance(data, list):
+                                for item in data:
+                                    try:
+                                        fid = item.get('id') or item.get('faceId') or item.get('face_id')
+                                        if fid and str(fid) == str(employee_id):
+                                            meta_name = item.get('name') or item.get('displayName')
+                                            break
+                                    except Exception:
+                                        continue
+                            if meta_name:
+                                employee_name = meta_name
+                                logger.info(f"👤 Name resolved from metadata: {employee_id} → {employee_name}")
+                    except Exception as _e:
+                        logger.debug(f"Name metadata lookup failed: {_e}")
+
+                # Always generate simple time-based greeting (no LLM, no sequences)
                 is_first_time = False
                 appearance_count = 0
-                used_types = set()
                 if self.greeting_manager:
                     try:
                         is_first_time = self.greeting_manager.is_first_time_today(employee_id)
                         appearance_count = self.greeting_manager.get_appearance_count_today(employee_id)
-                        used_types = self.greeting_manager.get_used_greeting_types(employee_id)
-                        logger.info(f"📊 Greeting context: first_time={is_first_time}, appearance_count={appearance_count}, used_types={used_types}")
-                    except Exception as e:
-                        logger.warning(f"⚠️ Error getting greeting context: {e}")
+                    except Exception:
                         is_first_time = False
                         appearance_count = 0
-                        used_types = set()
-                else:
-                    logger.warning("⚠️ Greeting manager not available, using default values")
-                    is_first_time = False
-                    appearance_count = 0
-                    used_types = set()
-                if self.message_orchestrator:
-                    try:
-                        greeting_text, _gtype = self.message_orchestrator.generate_greeting(
-                            employee_id=employee_id,
-                            employee_name=employee_name or "Employee",
-                            is_first_time=is_first_time,
-                            is_birthday=False,
-                            is_new_employee=False,
-                            appearance_count=appearance_count,
-                            detected_emotion=detected_emotion,
-                            greeting_types_used=used_types
-                        )
-                    except Exception:
-                        greeting_text = None
-                if not greeting_text:
-                    greeting_text = self._generate_greeting_text(
-                        employee_name, 
-                        detected_emotion, 
-                        appearance_count=appearance_count,
-                        is_first_time=is_first_time
-                    )
+                greeting_text = self._generate_greeting_text(
+                    employee_name,
+                    detected_emotion,
+                    appearance_count=appearance_count,
+                    is_first_time=is_first_time
+                )
 
                 # Marathi name substitution for correct pronunciation
                 try:
@@ -155,7 +155,8 @@ try:
                     employee_id=employee_id,
                     employee_name=employee_name or "Employee",
                     emotion=detected_emotion,
-                    play_audio=play_audio
+                    play_audio=play_audio,
+                    use_cache=False
                 )
                 
                 if audio_path:
@@ -165,19 +166,8 @@ try:
                     # Mark greeted to advance appearance tracking
                     if self.greeting_manager:
                         try:
-                            # Determine greeting type from appearance count
-                            if is_first_time or appearance_count == 0:
-                                greeting_type = "welcome"
-                            elif appearance_count == 1:
-                                greeting_type = "time_based"
-                            elif appearance_count == 2:
-                                greeting_type = "positive_thought"
-                            elif appearance_count == 3:
-                                greeting_type = "work_question"
-                            elif appearance_count == 4:
-                                greeting_type = "joke"
-                            else:
-                                greeting_type = "motivation"
+                            # Record only simple time-based type
+                            greeting_type = "time_simple"
                             
                             self.greeting_manager.mark_greeted(
                                 employee_id, 
@@ -204,90 +194,26 @@ try:
                 return None
                 
         def _generate_greeting_text(self, employee_name: str, emotion: str, appearance_count: int = 0, is_first_time: bool = False) -> str:
-            """Generate greeting text with proper Marathi pronunciation and appearance-based variety"""
+            """Generate: Hello {name}, Good {time}. Name in phonetic English for clarity."""
             try:
-                # Import translation systems
-                from services.marathi_name_translator import get_marathi_translator
                 from services.pronunciation_mapper import get_tts_pronunciation
-                
-                # Convert name to Marathi Devanagari for perfect pronunciation
-                if employee_name:
-                    translator = get_marathi_translator()
-                    devanagari_name, method, confidence = translator.translate_to_devanagari(employee_name)
-                    
-                    if devanagari_name != employee_name and confidence > 0.5:
-                        # Use Marathi Devanagari script for TTS
-                        tts_name = devanagari_name
-                        logger.info(f"🔤 Marathi translation: '{employee_name}' → '{devanagari_name}' (method: {method}, confidence: {confidence})")
-                    else:
-                        # Fallback to phonetic pronunciation
-                        tts_name = get_tts_pronunciation(employee_name)
-                        logger.info(f"🎤 Phonetic fallback: '{employee_name}' → '{tts_name}'")
-                else:
-                    tts_name = "there"
-                
-                # Generate greeting based on appearance count and time of day
+                tts_name = get_tts_pronunciation(employee_name) if employee_name else "there"
                 from datetime import datetime
                 hour = datetime.now().hour
                 if 5 <= hour < 12:
                     time_greeting = "Good morning"
                 elif 12 <= hour < 17:
                     time_greeting = "Good afternoon"
-                else:
+                elif 17 <= hour < 21:
                     time_greeting = "Good evening"
-                
-                # Appearance-based greeting sequence
-                if is_first_time or appearance_count == 0:
-                    # First appearance: Welcome message
-                    greeting = f"Hello {tts_name}, welcome to our office Stark Digital Media Services Private Limited."
-                elif appearance_count == 1:
-                    # Second appearance: Time-based greeting
-                    greeting = f"{time_greeting} {tts_name}! Great to see you again!"
-                elif appearance_count == 2:
-                    # Third appearance: Positive thought
-                    positive_thoughts = [
-                        f"{tts_name}, keep up the fantastic work! You're doing amazing!",
-                        f"Hey {tts_name}! Remember, every small step leads to big achievements!",
-                        f"{tts_name}, your dedication inspires everyone around you!"
-                    ]
-                    import random
-                    greeting = random.choice(positive_thoughts)
-                elif appearance_count == 3:
-                    # Fourth appearance: Work question
-                    work_questions = [
-                        f"{tts_name}, how's your day going? Making great progress?",
-                        f"Hey {tts_name}! Everything going smoothly with your projects?",
-                        f"{tts_name}, how are things on your end? Need any help?"
-                    ]
-                    import random
-                    greeting = random.choice(work_questions)
-                elif appearance_count == 4:
-                    # Fifth appearance: Joke
-                    jokes = [
-                        f"{tts_name}, why don't programmers like nature? It has too many bugs! 😄",
-                        f"Hey {tts_name}! What's a computer's favorite snack? Microchips! 😊",
-                        f"{tts_name}, why did the scarecrow win an award? He was outstanding in his field! 😄"
-                    ]
-                    import random
-                    greeting = random.choice(jokes)
                 else:
-                    # 6th+ appearance: Motivation
-                    motivational = [
-                        f"{tts_name}, you're unstoppable! Keep pushing forward!",
-                        f"Hey {tts_name}! Your energy and dedication are truly inspiring!",
-                        f"{tts_name}, remember: success is the sum of small efforts repeated daily!",
-                        f"{tts_name}, you're doing great! Stay focused and keep achieving!",
-                        f"Hey {tts_name}! Keep up the momentum, you're on fire today!"
-                    ]
-                    import random
-                    greeting = random.choice(motivational)
-                
-                logger.info(f"💬 Generated greeting (appearance {appearance_count}): '{greeting}'")
+                    time_greeting = "Good night"
+                greeting = f"Hello {tts_name}, {time_greeting}."
+                logger.info(f"💬 Generated simple greeting: '{greeting}'")
                 return greeting
-                
             except Exception as e:
-                logger.warning(f"⚠️ Translation system error: {e}, using fallback")
-                return f"Hello {employee_name or 'there'}!"
+                logger.warning(f"⚠️ Greeting generation error: {e}, using fallback text")
+                return f"Hello {employee_name or 'there'}, welcome."
                 
         def _get_audio_duration(self, audio_path: str) -> float:
             """Get audio duration in seconds"""
@@ -306,13 +232,9 @@ try:
     
     greeting_orchestrator = GreetingOrchestratorAdapter(multi_voice_orchestrator)
     logger.info("✅ Multi-Voice Greeting Orchestrator initialized (with fallback support)")
-    logger.info("   🤖 LLM for unique greetings")
-    logger.info("   🎤 Priority 1: ElevenLabs (Zara - Professional Voice)")
-    logger.info("   🎤 Priority 2: Azure (Neerja - Indian Neural Voice)")
-    logger.info("   🎤 Priority 3: Sarvam AI (Anushka - Indian TTS)")
-    logger.info("   🎤 Priority 4: XTTS-v2 (Sulafat voice cloning)")
-    logger.info("   🎤 Priority 5: gTTS (Indian English)")
-    logger.info("   ⚡ Fast, natural-sounding greetings with emotion awareness")
+    logger.info("   🎤 Priority 1: Edge-TTS (en-IN-NeerjaNeural)")
+    logger.info("   🎤 Priority 2: gTTS (fallback)")
+    logger.info("   ⚡ Simple time-based greetings; unique content disabled as requested")
     
     # Log voice status
     voice_status = greeting_orchestrator.get_service_status()
@@ -373,6 +295,27 @@ def _lookup_face_id_by_name(display_name: str) -> str | None:
                 return item.get('id') or item.get('faceId')
     except Exception as _e:
         logger.debug(f"name->faceId lookup failed: {_e}")
+    return None
+
+def _lookup_name_by_face_id(face_id: str) -> str | None:
+    """Resolve employee name from enrolled_faces/metadata.json using face_id or id."""
+    try:
+        import json
+        meta_path = Path('enrolled_faces') / 'metadata.json'
+        if not meta_path.exists():
+            return None
+        data = json.loads(meta_path.read_text())
+        # Support both dict mapping {"001": {...}} and list formats
+        if isinstance(data, dict):
+            entry = data.get(str(face_id))
+            if isinstance(entry, dict):
+                return entry.get('name') or None
+        elif isinstance(data, list):
+            for item in data:
+                if str(item.get('id') or item.get('faceId')) == str(face_id):
+                    return item.get('name') or None
+    except Exception as _e:
+        logger.debug(f"faceId->name lookup failed: {_e}")
     return None
 
 # Voice conversation state and greeting push function removed
@@ -1081,7 +1024,13 @@ def start_camera():
             return jsonify({'success': False, 'message': 'Face recognition model not initialized. Please wait for models to load.'}), 500
         
         if camera_active:
-            return jsonify({'success': False, 'message': 'Camera is already running'}), 400
+            # Idempotent: treat repeated starts as success for frontend
+            logger.info("ℹ️ Camera already running - returning success")
+            return jsonify({
+                'success': True,
+                'message': 'Camera is already running',
+                'stream_url': '/api/camera/stream'
+            })
         
         # Test camera access first with platform-appropriate backends
         import platform
@@ -1187,15 +1136,15 @@ def get_latest_voice_greetings():
         if not voice_dir.exists():
             return jsonify({'success': True, 'items': []})
         
-        # Get all greeting files from today (both .mp3 and .wav)
+        # Get latest greeting file from today (both .mp3 and .wav)
         greeting_files = []
         for audio_file in sorted(voice_dir.glob('*.*'), key=lambda x: x.stat().st_mtime, reverse=True):
             # Skip cache files and only include actual greeting files
             if audio_file.name.startswith('cache_') or audio_file.name.startswith('test_'):
                 continue
                 
-            # Limit to last 10 greetings
-            if len(greeting_files) >= 10:
+            # Limit to only the latest greeting
+            if len(greeting_files) >= 1:
                 break
             
             # Get employee ID from filename (format: {emp_id}_{timestamp}.{ext})
@@ -1220,9 +1169,10 @@ def get_latest_voice_greetings():
                 logger.debug(f"Error parsing greeting file {audio_file.name}: {e}")
                 continue
         
+        # Return only the single latest item to avoid merged/stacked playback
         return jsonify({
             'success': True,
-            'items': greeting_files,
+            'items': greeting_files[:1],
             'voice_enabled': True
         })
         
@@ -1337,7 +1287,7 @@ def trigger_sync_now():
 def camera_stream():
     """Video streaming route for camera feed"""
     def generate_frames():
-        global camera_active, camera_cap
+        global camera_active, camera_cap, current_recognized_face_id
         
         logger.info("Starting camera stream generation...")
         
@@ -1395,12 +1345,16 @@ def camera_stream():
         last_greeted_person = None  # Track last person greeted for cooldown
         last_greet_completion_time = 0  # Track when last greeting will complete (audio duration + 3s delay)
         per_person_cooldown_after_audio = 3  # Seconds to wait AFTER audio completes before next greeting
+        last_unknown_greet_time = 0  # Cooldown tracking for unknown/visitor announcements
+        unknown_cooldown_seconds = 0  # Cooldown disabled for unknown announcements
+        unknown_state_since = None  # Track how long we've been in an unknown/no-face state
+        unknown_in_progress = False  # Prevent overlapping unknown announcements
         greetings_since_bias_report = 0  # Track greetings for periodic bias reporting
         
         # Stable detection tracking (only greet after stable detection)
         stable_detections = {}  # {face_id: {'first_seen': timestamp, 'last_seen': timestamp, 'count': N}}
-        stable_detection_required_time = 1.5  # Seconds - slightly longer to ensure stability with angled faces
-        stable_detection_required_frames = 3  # Frames - reduced for quicker greet
+        stable_detection_required_time = 0.0  # Immediate greet on detection
+        stable_detection_required_frames = 1  # Single-frame stability
         
         try:
             logger.info("🎬 Starting camera stream loop...")
@@ -1425,6 +1379,10 @@ def camera_stream():
                 if frame_count % process_every_n_frames == 0 and face_model:
                     try:
                         start_time = time.time()
+                        # Clear unknown_in_progress if audio is finished
+                        current_time = time.time()
+                        if unknown_in_progress and current_time >= last_greet_completion_time:
+                            unknown_in_progress = False
                         
                         # Resize frame for faster processing
                         small_frame = cv2.resize(frame, (320, 240))  # Smaller for speed
@@ -1451,7 +1409,7 @@ def camera_stream():
                                 
                                 # Add padding
                                 h, w = frame.shape[:2]
-                                padding = 20
+                                padding = 30
                                 x1 = max(0, x1 - padding)
                                 y1 = max(0, y1 - padding)
                                 x2 = min(w, x2 + padding)
@@ -1459,6 +1417,17 @@ def camera_stream():
                                 
                                 # Extract face
                                 face_crop = frame[y1:y2, x1:x2]
+
+                                # CLAHE preprocessing to reduce glare and improve contrast
+                                try:
+                                    lab = cv2.cvtColor(face_crop, cv2.COLOR_BGR2LAB)
+                                    l, a, b = cv2.split(lab)
+                                    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+                                    cl = clahe.apply(l)
+                                    limg = cv2.merge((cl, a, b))
+                                    face_crop = cv2.cvtColor(limg, cv2.COLOR_LAB2BGR)
+                                except Exception:
+                                    pass
                                 
                                 # Skip if face is too small
                                 if face_crop.shape[0] < 50 or face_crop.shape[1] < 50:
@@ -1488,7 +1457,8 @@ def camera_stream():
                                         recognized_in_frame[matched_face_id] = name
                                         
                                     # Add to list of recognized people (for sequential greeting)
-                                    if name != "Unknown" and matched_face_id and confidence > 0.6:
+                                    # Align threshold with Unknown cutoff so 0.5–0.6 gap doesn't block greeting
+                                    if name != "Unknown" and matched_face_id and confidence >= 0.5:
                                         all_recognized_people.append({
                                             'face_id': matched_face_id,
                                             'name': name,
@@ -1559,16 +1529,21 @@ def camera_stream():
                                     stable_detections[face_id]['last_seen'] = current_time
                                     stable_detections[face_id]['count'] += 1
                             
-                            # Clean up old detections (not seen for 5 seconds)
+                            # Clean up old detections (not seen for 8 seconds)
                             stable_detections = {
                                 fid: data for fid, data in stable_detections.items()
-                                if current_time - data['last_seen'] < 5.0
+                                if current_time - data['last_seen'] < 8.0
                             }
                             
                             # FAIRNESS-BASED GREETING LOGIC (prevent bias and voice overlaps)
                             # Select FAIREST person using confidence + fairness weighting to prevent employee bias
                             if all_recognized_people and greeting_orchestrator:
                                 logger.debug(f"🎯 Frame has {len(all_recognized_people)} people, applying FAIRNESS SELECTION")
+                                # If recognized people are present, stop any pending unknown announcement
+                                unknown_state_since = None
+                                unknown_in_progress = False
+                                # Since we have at least one recognized person, ensure unknown grace is reset
+                                unknown_state_since = None
                                 
                                 # Filter candidates who meet stable detection criteria first
                                 stable_candidates = []
@@ -1582,15 +1557,10 @@ def camera_stream():
                                         # Only consider if stably detected
                                         if (detection_time >= stable_detection_required_time and
                                             detection_count >= stable_detection_required_frames):
-                                            
-                                            # Check individual cooldown (wait for previous audio to finish + 3 seconds)
-                                            if (last_greeted_person != face_id or 
-                                                current_time >= last_greet_completion_time):
+                                            # Prevent overlap: only greet when previous audio finished
+                                            if current_time >= last_greet_completion_time:
                                                 stable_candidates.append(person)
-                                                logger.info(f"✅ Stable candidate: {person['name']} ({detection_time:.1f}s, {detection_count} frames, conf: {person['confidence']:.2f})")
-                                            else:
-                                                remaining_cooldown = last_greet_completion_time - current_time
-                                                logger.debug(f"⏰ Cooldown active for {person['name']} ({remaining_cooldown:.1f}s remaining)")
+                                            logger.info(f"✅ Stable candidate: {person['name']} ({detection_time:.1f}s, {detection_count} frames, conf: {person['confidence']:.2f})")
                                         else:
                                             logger.info(f"⏳ Unstable: {person['name']} ({detection_time:.1f}s/{stable_detection_required_time}s, {detection_count}/{stable_detection_required_frames} frames)")
                                 
@@ -1612,20 +1582,33 @@ def camera_stream():
                                     stable_candidates.sort(key=lambda x: x['confidence'], reverse=True)
                                     person_to_greet = stable_candidates[0]
                                     logger.info(f"🎯 No fairness tracker, using highest confidence: {person_to_greet['name']}")
+                                else:
+                                    pass
                                 
                                 # Greet the selected person if found
                                 if person_to_greet:
                                     try:
+                                        # Cooldown removed: proceed to greet without should_greet check
                                         # Update current recognized face for frontend filtering
-                                        global current_recognized_face_id
+                                        # Ensure we have a real display name; resolve from metadata by face_id if needed
+                                        if (not person_to_greet.get('name')) or person_to_greet.get('name') == 'Unknown':
+                                            try:
+                                                resolved_name = _lookup_name_by_face_id(person_to_greet['face_id'])
+                                                if resolved_name:
+                                                    person_to_greet['name'] = resolved_name
+                                                    logger.info(f"🔄 Resolved employee name for {person_to_greet['face_id']}: {resolved_name}")
+                                            except Exception as _e:
+                                                logger.debug(f"name resolution skipped: {_e}")
                                         current_recognized_face_id = person_to_greet['face_id']
+                                        # Reset unknown-state grace since we have a recognized person
+                                        unknown_state_since = None
                                         selection_type = "FAIRNESS-BASED" if fairness_tracker else "CONFIDENCE-BASED"
                                         logger.info(f"🎯 Greeting {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f})")
                                         
                                         greeting_result = greeting_orchestrator.greet_employee(
                                             employee_id=person_to_greet['face_id'],
                                             employee_name=person_to_greet['name'],
-                                            detected_emotion=person_to_greet['emotion'],
+                                            detected_emotion='energetic',
                                             play_audio=False  # Browser plays it
                                         )
                                         
@@ -1677,6 +1660,39 @@ def camera_stream():
                                         
                                     except Exception as e:
                                         logger.error(f"❌ Greeting error for {selection_type} {person_to_greet['name']}: {e}")
+                            
+                                # If no recognized candidates, skip unknown announcement here (handled below when none recognized)
+                            
+                            # If there are no recognized candidates at all, handle the unknown/visitor announcement here
+                            if (not all_recognized_people) and greeting_orchestrator and not unknown_in_progress:
+                                try:
+                                    # Start/advance unknown grace timer
+                                    if unknown_state_since is None:
+                                        unknown_state_since = current_time
+                                    if ((current_time - unknown_state_since) >= 2.0 and
+                                        current_time >= last_greet_completion_time):
+                                        unknown_text = (
+                                            "Welcome to Stark Digital's AI Studio! We are here to offer our AI services: "
+                                            " Staff Augmentation,  Dedicated Teams,  Software Development,  AI Development, "
+                                            " Website Development,  Frontend Development,  Full‑Stack Development, QA Testing and Automation."
+                                        )
+                                        current_recognized_face_id = 'unknown'
+                                        audio_path = multi_voice_orchestrator.generate_greeting(
+                                            text=unknown_text,
+                                            employee_id='unknown',
+                                            employee_name='Visitor',
+                                            emotion='energetic',
+                                            play_audio=False
+                                        )
+                                        if audio_path:
+                                            audio_duration = greeting_orchestrator._get_audio_duration(audio_path)
+                                            last_greet_completion_time = current_time + audio_duration + per_person_cooldown_after_audio
+                                            last_unknown_greet_time = current_time
+                                            unknown_in_progress = True
+                                            logger.info("🎤 Played unknown/visitor announcement")
+                                            unknown_state_since = None
+                                except Exception as e:
+                                    logger.error(f"❌ Unknown visitor announcement error: {e}")
                             
                             last_faces = current_faces
                         else:
@@ -2614,13 +2630,52 @@ def uploaded_file(filename):
 def serve_voice_file(filepath):
     """Serve voice greeting audio files"""
     try:
+        from flask import Response, request
+        import os
         voice_dir = Path('outputs/voice')
         file_path = voice_dir / filepath
-        
         if not file_path.exists():
             return jsonify({'error': 'File not found'}), 404
         
-        return send_from_directory(voice_dir, filepath)
+        # Support HTTP Range requests for smooth audio playback
+        full_path = str(file_path)
+        file_size = os.path.getsize(full_path)
+        range_header = request.headers.get('Range', None)
+        if range_header:
+            try:
+                byte_start = 0
+                byte_end = file_size - 1
+                match = range_header.replace('bytes=', '').split('-')
+                if match[0]:
+                    byte_start = int(match[0])
+                if len(match) > 1 and match[1]:
+                    byte_end = int(match[1])
+                byte_start = max(0, byte_start)
+                byte_end = min(file_size - 1, byte_end)
+                content_length = byte_end - byte_start + 1
+
+                def generate():
+                    with open(full_path, 'rb') as f:
+                        f.seek(byte_start)
+                        remaining = content_length
+                        while remaining:
+                            chunk_size = min(1024 * 64, remaining)
+                            data = f.read(chunk_size)
+                            if not data:
+                                break
+                            remaining -= len(data)
+                            yield data
+
+                rv = Response(generate(), 206, mimetype='audio/mpeg', direct_passthrough=True)
+                rv.headers.add('Content-Range', f'bytes {byte_start}-{byte_end}/{file_size}')
+                rv.headers.add('Accept-Ranges', 'bytes')
+                rv.headers.add('Content-Length', str(content_length))
+                return rv
+            except Exception as _e:
+                logger.debug(f"Range parse error, falling back to full file: {_e}")
+
+        # Fallback: send entire file
+        return send_from_directory(voice_dir, filepath, mimetype='audio/mpeg')
     except Exception as e:
         logger.error(f"Error serving voice file: {e}")
         return jsonify({'error': str(e)}), 500
@@ -3670,7 +3725,7 @@ def get_pronunciation_corrections():
     """
     Get all user corrections
     
-    Response: {"corrections": {"shubham kambale": "Shoo-bham Kam-blay", ...}, "count": 25}
+    Response: {"corrections": {"shubham kamble": "Shoo-bham Kam-blay", ...}, "count": 25}
     """
     if not PRONUNCIATION_AVAILABLE:
         return jsonify({'error': 'Pronunciation system not available'}), 503
@@ -3749,7 +3804,7 @@ def test_pronunciation():
     try:
         data = request.json or {}
         test_names = data.get('names', [
-            'Shubham Kambale',
+            'Shubham Kamble',
             'Yash Amrutkar', 
             'Prabhuraj Dhondge',
             'Kunal Mane',

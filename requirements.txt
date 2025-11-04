@@ -55,6 +55,7 @@ sarvamai>=0.1.0  # Sarvam AI TTS (Priority 1 - Indian voices, Bulbul v2)
 elevenlabs==1.9.0  # ElevenLabs TTS API (Priority 2 - Fast, natural voice)
 TTS==0.22.0  # Coqui XTTS-v2 (Priority 3 - Sulafat voice cloning fallback)
 gTTS==2.5.0  # Google Text-to-Speech (Priority 4 - Indian English fallback)
+edge-tts==6.1.9  # Edge TTS fallback (local, free)
 
 # Audio processing
 pygame==2.5.2  # Audio playback

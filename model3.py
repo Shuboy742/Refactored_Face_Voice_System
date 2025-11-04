@@ -522,11 +522,11 @@ class FaceRecognitionModel:
                 score = best_match['score']
                 metadata = best_match.get('metadata', {})
                 
-                # Use higher threshold to prevent misidentification and bias
-                recognition_threshold = 0.65  # Temporarily lowered for testing - was 0.75
+                # Recognition thresholds (tuned for glasses and borderline cases)
+                recognition_threshold = 0.60  # was 0.65
                 
-                # Check for clear winner to prevent confusion between similar faces
-                margin_threshold = 0.10  # Minimum margin between 1st and 2nd match (allow slight pose variance)
+                # Minimum margin between 1st and 2nd match
+                margin_threshold = 0.08  # was 0.10
                 has_clear_winner = True
                 
                 if len(query_result['matches']) > 1:
@@ -540,7 +540,13 @@ class FaceRecognitionModel:
                         logger.warning(f"   2nd: {second_match.get('metadata', {}).get('name', 'Unknown')} (score: {second_match['score']:.3f})")
                         logger.warning(f"   Margin: {score_margin:.3f} < {margin_threshold}")
                 
-                if score > recognition_threshold and has_clear_winner:
+                # Per-person low threshold for Prabhuraj (glasses)
+                person_name = metadata.get('name', "Unknown").lower()
+                person_threshold = recognition_threshold
+                if 'prabhuraj' in person_name:
+                    person_threshold = 0.58
+
+                if score > person_threshold and has_clear_winner:
                     name = metadata.get('name', "Unknown")
                     # Update recognition count
                     face_id = best_match['id']

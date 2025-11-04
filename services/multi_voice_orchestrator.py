@@ -14,28 +14,15 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# Import voice assistants
-try:
-    from .azure_voice_assistant import get_azure_voice_assistant, AzureVoiceAssistant
-    AZURE_AVAILABLE = True
-except ImportError:
-    AZURE_AVAILABLE = False
-    logging.warning("Azure voice assistant not available")
+"""Limit to Edge-TTS and gTTS only"""
 
+# Edge TTS assistant
 try:
-    from .elevenlabs_voice_assistant import get_elevenlabs_voice_assistant, ElevenLabsVoiceAssistant
-    ELEVENLABS_AVAILABLE = True
+    from .edge_tts_voice_assistant import get_edge_tts_voice_assistant, EdgeTTSVoiceAssistant
+    EDGE_AVAILABLE = True
 except ImportError:
-    ELEVENLABS_AVAILABLE = False
-    logging.warning("ElevenLabs voice assistant not available")
-
-try:
-    from .sarvam_voice_assistant import get_sarvam_voice_assistant, SarvamVoiceAssistant
-    SARVAM_AVAILABLE = True
-except ImportError:
-    SARVAM_AVAILABLE = False
-    logging.warning("Sarvam voice assistant not available")
-
+    EDGE_AVAILABLE = False
+    logging.warning("Edge TTS voice assistant not available")
 # gTTS production assistant (fallback)
 try:
     from .production_voice_assistant import get_production_voice_assistant, ProductionVoiceAssistant
@@ -44,23 +31,14 @@ except ImportError:
     GTTS_AVAILABLE = False
     logging.warning("gTTS production voice assistant not available")
 
-# XTTS v2 Sulafat cloner
-try:
-    from .xtts_voice_cloner import get_voice_cloner, VoiceCloner
-    XTTS_AVAILABLE = True
-except ImportError:
-    XTTS_AVAILABLE = False
-    logging.warning("XTTS v2 voice cloner not available")
+XTTS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
 
 class VoiceProvider(Enum):
     """Voice service providers"""
-    AZURE = "azure"
-    ELEVENLABS = "elevenlabs"
-    SARVAM = "sarvam"
-    XTTS = "xtts"
+    EDGE = "edge"
     GTTS = "gtts"
 
 
@@ -84,7 +62,7 @@ class MultiVoiceOrchestrator:
     """
     
     def __init__(self, 
-                 primary_provider: VoiceProvider = VoiceProvider.ELEVENLABS,
+                 primary_provider: VoiceProvider = VoiceProvider.EDGE,
                  fallback_providers: List[VoiceProvider] = None,
                  quality_preference: VoiceQuality = VoiceQuality.HIGH):
         """
@@ -97,9 +75,6 @@ class MultiVoiceOrchestrator:
         """
         self.primary_provider = primary_provider
         self.fallback_providers = fallback_providers or [
-            VoiceProvider.AZURE,
-            VoiceProvider.SARVAM,
-            VoiceProvider.XTTS,
             VoiceProvider.GTTS
         ]
         self.quality_preference = quality_preference
@@ -120,125 +95,16 @@ class MultiVoiceOrchestrator:
     def _initialize_services(self):
         """Initialize all available voice services"""
         
-        # Initialize ElevenLabs
-        if ELEVENLABS_AVAILABLE:
+        # Initialize Edge TTS (no API key required)
+        if EDGE_AVAILABLE:
             try:
-                # Check if API key is valid (not placeholder)
-                api_key = os.getenv('ELEVEN_API_KEY')
-                if not api_key or api_key.startswith('your_') or api_key == 'your_elevenlabs_api_key_here':
-                    logger.warning("⚠️  ElevenLabs API key not configured - skipping")
-                    self.service_status[VoiceProvider.ELEVENLABS] = False
-                else:
-                    try:
-                        self.voice_assistants[VoiceProvider.ELEVENLABS] = get_elevenlabs_voice_assistant()
-                        self.service_status[VoiceProvider.ELEVENLABS] = self.voice_assistants[VoiceProvider.ELEVENLABS].available
-                        logger.info(f"✅ ElevenLabs initialized: {'Available' if self.service_status[VoiceProvider.ELEVENLABS] else 'Unavailable'}")
-                    except Exception as e:
-                        logger.warning(f"⚠️  ElevenLabs initialization failed: {e}")
-                        self.service_status[VoiceProvider.ELEVENLABS] = False
+                edge_assistant = get_edge_tts_voice_assistant()
+                self.voice_assistants[VoiceProvider.EDGE] = edge_assistant
+                self.service_status[VoiceProvider.EDGE] = edge_assistant.available
+                logger.info(f"✅ Edge TTS initialized: {'Available' if self.service_status[VoiceProvider.EDGE] else 'Unavailable'}")
             except Exception as e:
-                logger.warning(f"⚠️  ElevenLabs initialization failed: {e}")
-                self.service_status[VoiceProvider.ELEVENLABS] = False
-        
-        # Initialize Azure
-        if AZURE_AVAILABLE:
-            try:
-                # Check if API credentials are valid (not placeholder)
-                speech_key = os.getenv('AZURE_SPEECH_KEY')
-                speech_region = os.getenv('AZURE_SPEECH_REGION')
-                if not speech_key or speech_key.startswith('your_') or not speech_region or speech_region.startswith('your_'):
-                    logger.warning("⚠️  Azure Speech credentials not configured - skipping")
-                    self.service_status[VoiceProvider.AZURE] = False
-                else:
-                    try:
-                        self.voice_assistants[VoiceProvider.AZURE] = get_azure_voice_assistant()
-                        self.service_status[VoiceProvider.AZURE] = self.voice_assistants[VoiceProvider.AZURE].available
-                        logger.info(f"✅ Azure initialized: {'Available' if self.service_status[VoiceProvider.AZURE] else 'Unavailable'}")
-                    except Exception as e:
-                        logger.warning(f"⚠️  Azure initialization failed: {e}")
-                        self.service_status[VoiceProvider.AZURE] = False
-            except Exception as e:
-                logger.warning(f"⚠️  Azure initialization failed: {e}")
-                self.service_status[VoiceProvider.AZURE] = False
-        
-        # Initialize Sarvam
-        if SARVAM_AVAILABLE:
-            try:
-                # Check if API key is valid (not placeholder)
-                api_key = os.getenv('SARVAM_API_KEY')
-                if not api_key or api_key.startswith('your_') or api_key == 'your_sarvam_api_key_here':
-                    logger.warning("⚠️  Sarvam API key not configured - skipping")
-                    self.service_status[VoiceProvider.SARVAM] = False
-                else:
-                    try:
-                        self.voice_assistants[VoiceProvider.SARVAM] = get_sarvam_voice_assistant()
-                        self.service_status[VoiceProvider.SARVAM] = self.voice_assistants[VoiceProvider.SARVAM].available
-                        logger.info(f"✅ Sarvam initialized: {'Available' if self.service_status[VoiceProvider.SARVAM] else 'Unavailable'}")
-                    except Exception as e:
-                        logger.warning(f"⚠️  Sarvam initialization failed: {e}")
-                        self.service_status[VoiceProvider.SARVAM] = False
-            except Exception as e:
-                logger.warning(f"⚠️  Sarvam initialization failed: {e}")
-                self.service_status[VoiceProvider.SARVAM] = False
-
-        # Initialize XTTS (Sulafat) via adapter
-        if XTTS_AVAILABLE:
-            try:
-                class _XttsAdapter:
-                    """Adapter to unify XTTS VoiceCloner to orchestrator interface"""
-                    def __init__(self, cloner: VoiceCloner):
-                        self.cloner = cloner
-                        self.available = getattr(cloner, 'available', False)
-                        self.today_output_dir = self.cloner.cache_dir
-
-                    def generate_speech(self, text: str, output_file: str, emotion: str = "neutral") -> bool:
-                        path = self.cloner.generate_with_emotion(text=text, emotion=emotion, output_path=output_file)
-                        return bool(path)
-
-                    def generate_greeting(self, text: str, employee_id: str, employee_name: str, emotion: str = "neutral", play_audio: bool = True, use_cache: bool = True):
-                        from pathlib import Path
-                        from datetime import datetime
-                        filename = f"{employee_id}_{datetime.now().strftime('%H%M%S')}.wav"
-                        out = str(self.today_output_dir / filename)
-                        path = self.cloner.generate_with_emotion(text=text, emotion=emotion, output_path=out)
-                        if path and play_audio:
-                            try:
-                                self.cloner.play_audio(path)
-                            except Exception:
-                                pass
-                        return path
-
-                    def speak(self, text: str, emotion: str = "neutral", play: bool = True):
-                        path = self.cloner.generate_with_emotion(text=text, emotion=emotion)
-                        if path and play:
-                            try:
-                                self.cloner.play_audio(path)
-                            except Exception:
-                                pass
-                        return path
-
-                    def get_stats(self):
-                        try:
-                            from pathlib import Path
-                            audio_count = len(list(Path(self.today_output_dir).glob("*.wav")))
-                        except Exception:
-                            audio_count = 0
-                        return {
-                            "voice_engine": "XTTSv2",
-                            "voice_name": "Sulafat (cloned)",
-                            "available": self.available,
-                            "audio_generated_today": audio_count,
-                            "output_directory": str(self.today_output_dir)
-                        }
-
-                cloner = get_voice_cloner()
-                adapter = _XttsAdapter(cloner)
-                self.voice_assistants[VoiceProvider.XTTS] = adapter
-                self.service_status[VoiceProvider.XTTS] = adapter.available
-                logger.info(f"✅ XTTS (Sulafat) initialized: {'Available' if self.service_status[VoiceProvider.XTTS] else 'Unavailable'}")
-            except Exception as e:
-                logger.warning(f"⚠️  XTTS initialization failed: {e}")
-                self.service_status[VoiceProvider.XTTS] = False
+                logger.warning(f"⚠️  Edge TTS initialization failed: {e}")
+                self.service_status[VoiceProvider.EDGE] = False
 
         # Initialize gTTS production assistant
         if GTTS_AVAILABLE:
@@ -250,6 +116,8 @@ class MultiVoiceOrchestrator:
             except Exception as e:
                 logger.warning(f"⚠️  gTTS initialization failed: {e}")
                 self.service_status[VoiceProvider.GTTS] = False
+
+        # (duplicate Edge init removed)
     
     def _get_best_provider(self, emotion: str = "neutral") -> Optional[VoiceProvider]:
         """
@@ -328,60 +196,37 @@ class MultiVoiceOrchestrator:
         """
         start_time = datetime.now()
         
-        # Determine which provider to use
-        if preferred_provider and (preferred_provider in self.service_status and 
-                                 self.service_status[preferred_provider]):
-            provider = preferred_provider
-            logger.info(f"🎯 Using preferred provider: {provider.value}")
+        # Build ordered providers list
+        providers: List[VoiceProvider] = []
+        if preferred_provider and (preferred_provider in self.service_status and self.service_status[preferred_provider]):
+            providers = [preferred_provider]
         else:
-            provider = self._get_best_provider(emotion)
-            if not provider:
-                return False
-        
-        try:
-            # Get voice assistant
-            voice_assistant = self.voice_assistants[provider]
-            
-            # Generate speech
-            success = voice_assistant.generate_speech(
-                text=text,
-                output_file=output_file,
-                emotion=emotion
-            )
-            
-            # Update performance stats
-            duration = (datetime.now() - start_time).total_seconds()
-            self._update_performance_stats(provider, success, duration)
-            
-            if success:
-                logger.info(f"✅ Speech generated successfully using {provider.value}")
-            else:
-                logger.error(f"❌ Speech generation failed using {provider.value}")
-                
-                # Try fallback if primary failed
-                if provider == self.primary_provider:
-                    logger.info("🔄 Attempting fallback provider...")
-                    fallback_provider = self._get_best_provider(emotion)
-                    if fallback_provider and fallback_provider != provider:
-                        return self.generate_speech(text, output_file, emotion, fallback_provider)
-            
-            return success
-            
-        except Exception as e:
-            logger.error(f"❌ Error generating speech with {provider.value}: {e}")
-            
-            # Update performance stats
-            duration = (datetime.now() - start_time).total_seconds()
-            self._update_performance_stats(provider, False, duration)
-            
-            # Try fallback if available
-            if provider == self.primary_provider:
-                logger.info("🔄 Attempting fallback provider after error...")
-                fallback_provider = self._get_best_provider(emotion)
-                if fallback_provider and fallback_provider != provider:
-                    return self.generate_speech(text, output_file, emotion, fallback_provider)
-            
-            return False
+            providers = [self.primary_provider] + (self.fallback_providers or [])
+
+        for provider in providers:
+            if not (provider in self.service_status and self.service_status[provider]):
+                continue
+            try:
+                voice_assistant = self.voice_assistants[provider]
+                success = voice_assistant.generate_speech(
+                    text=text,
+                    output_file=output_file,
+                    emotion=emotion
+                )
+                duration = (datetime.now() - start_time).total_seconds()
+                self._update_performance_stats(provider, success, duration)
+                if success:
+                    logger.info(f"✅ Speech generated successfully using {provider.value}")
+                    return True
+                else:
+                    logger.error(f"❌ Speech generation failed using {provider.value}")
+            except Exception as e:
+                duration = (datetime.now() - start_time).total_seconds()
+                self._update_performance_stats(provider, False, duration)
+                logger.error(f"❌ Error generating speech with {provider.value}: {e}")
+                continue
+        logger.error("❌ All providers failed to generate speech")
+        return False
     
     def generate_greeting(self,
                          text: str,
@@ -406,48 +251,34 @@ class MultiVoiceOrchestrator:
         Returns:
             Path to generated audio file or None if failed
         """
-        # Determine which provider to use
-        if preferred_provider and (preferred_provider in self.service_status and 
-                                 self.service_status[preferred_provider]):
-            provider = preferred_provider
+        # Build ordered providers list
+        providers: List[VoiceProvider] = []
+        if preferred_provider and (preferred_provider in self.service_status and self.service_status[preferred_provider]):
+            providers = [preferred_provider]
         else:
-            provider = self._get_best_provider(emotion)
-            if not provider:
-                return None
-        
-        try:
-            # Get voice assistant
-            voice_assistant = self.voice_assistants[provider]
-            
-            # Generate greeting
-            audio_file = voice_assistant.generate_greeting(
-                text=text,
-                employee_id=employee_id,
-                employee_name=employee_name,
-                emotion=emotion,
-                play_audio=play_audio,
-                use_cache=use_cache
-            )
-            
-            if audio_file:
-                logger.info(f"✅ Greeting generated using {provider.value}")
-            
-            return audio_file
-            
-        except Exception as e:
-            logger.error(f"❌ Error generating greeting with {provider.value}: {e}")
-            
-            # Try fallback if available
-            if provider == self.primary_provider:
-                logger.info("🔄 Attempting fallback provider for greeting...")
-                fallback_provider = self._get_best_provider(emotion)
-                if fallback_provider and fallback_provider != provider:
-                    return self.generate_greeting(
-                        text, employee_id, employee_name, emotion, 
-                        play_audio, use_cache, fallback_provider
-                    )
-            
-            return None
+            providers = [self.primary_provider] + (self.fallback_providers or [])
+
+        for provider in providers:
+            if not (provider in self.service_status and self.service_status[provider]):
+                continue
+            try:
+                voice_assistant = self.voice_assistants[provider]
+                audio_file = voice_assistant.generate_greeting(
+                    text=text,
+                    employee_id=employee_id,
+                    employee_name=employee_name,
+                    emotion=emotion,
+                    play_audio=play_audio,
+                    use_cache=use_cache
+                )
+                if audio_file:
+                    logger.info(f"✅ Greeting generated using {provider.value}")
+                    return audio_file
+            except Exception as e:
+                logger.error(f"❌ Error generating greeting with {provider.value}: {e}")
+                continue
+        logger.error("❌ All providers failed to generate greeting")
+        return None
     
     def speak(self, 
              text: str,
@@ -466,42 +297,31 @@ class MultiVoiceOrchestrator:
         Returns:
             Path to generated audio file or None if failed
         """
-        # Determine which provider to use
-        if preferred_provider and (preferred_provider in self.service_status and 
-                                 self.service_status[preferred_provider]):
-            provider = preferred_provider
+        # Build ordered providers list
+        providers: List[VoiceProvider] = []
+        if preferred_provider and (preferred_provider in self.service_status and self.service_status[preferred_provider]):
+            providers = [preferred_provider]
         else:
-            provider = self._get_best_provider(emotion)
-            if not provider:
-                return None
-        
-        try:
-            # Get voice assistant
-            voice_assistant = self.voice_assistants[provider]
-            
-            # Generate speech
-            audio_file = voice_assistant.speak(
-                text=text,
-                emotion=emotion,
-                play=play
-            )
-            
-            if audio_file:
-                logger.info(f"✅ Speech generated using {provider.value}")
-            
-            return audio_file
-            
-        except Exception as e:
-            logger.error(f"❌ Error generating speech with {provider.value}: {e}")
-            
-            # Try fallback if available
-            if provider == self.primary_provider:
-                logger.info("🔄 Attempting fallback provider for speech...")
-                fallback_provider = self._get_best_provider(emotion)
-                if fallback_provider and fallback_provider != provider:
-                    return self.speak(text, emotion, play, fallback_provider)
-            
-            return None
+            providers = [self.primary_provider] + (self.fallback_providers or [])
+
+        for provider in providers:
+            if not (provider in self.service_status and self.service_status[provider]):
+                continue
+            try:
+                voice_assistant = self.voice_assistants[provider]
+                audio_file = voice_assistant.speak(
+                    text=text,
+                    emotion=emotion,
+                    play=play
+                )
+                if audio_file:
+                    logger.info(f"✅ Speech generated using {provider.value}")
+                    return audio_file
+            except Exception as e:
+                logger.error(f"❌ Error generating speech with {provider.value}: {e}")
+                continue
+        logger.error("❌ All providers failed to speak")
+        return None
     
     def get_service_status(self) -> Dict[str, Any]:
         """
@@ -552,7 +372,7 @@ _multi_voice_orchestrator_instance: Optional[MultiVoiceOrchestrator] = None
 
 
 def get_multi_voice_orchestrator(
-    primary_provider: VoiceProvider = VoiceProvider.ELEVENLABS,
+    primary_provider: VoiceProvider = VoiceProvider.EDGE,
     fallback_providers: List[VoiceProvider] = None,
     quality_preference: VoiceQuality = VoiceQuality.HIGH,
     force_refresh: bool = False
