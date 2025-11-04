@@ -322,13 +322,7 @@ Sarvam_Greeting_agent/
 - **GET** `/outputs/voice/<filepath>` - Serve audio files (supports HTTP Range)
 - **GET** `/api/live-camera/voice/status` - Voice service status
 
-### Analytics
-
-- **GET** `/api/analytics` - System analytics
-- **GET** `/api/performance` - Performance metrics
-- **GET** `/api/face-database` - Face database info
-
----
+<!-- Analytics section removed: not used in current build -->
 
 ## 🎤 Voice System Details
 
@@ -406,26 +400,10 @@ lsof -ti:5000 | xargs kill -9
 
 **Solution**: The system now tracks audio duration and waits 3 seconds after completion. Check logs for `audio_duration` and `completion_time`.
 
-### Issue: LLM Quota Exceeded
-
-**Solution**: The system has built-in rate limiting (8 requests/minute). When rate-limited, it automatically falls back to template-based greetings.
-
+<!-- LLM quota troubleshooting removed: LLM not used in current build -->
 ---
 
-## 📊 Performance
-
-- **Face Detection**: ~50-100ms per frame (CPU)
-- **Face Recognition**: ~200-300ms per face (CPU)
-- **Emotion Detection**: ~100-150ms per face (CPU)
-- **Voice Generation (Edge‑TTS)**: ~1-2 seconds ⚡
-- **Voice Generation (gTTS)**: ~1-2 seconds
-
-### Optimization Tips
-
-1. Use GPU for 10x faster processing
-2. Reduce `emotion_check_every_n_frames` for faster inference
-3. Process every N frames: `process_every_n_frames = 5`
-
+<!-- Performance section trimmed to keep docs minimal and current -->
 ---
 
 ## 🔐 Security
