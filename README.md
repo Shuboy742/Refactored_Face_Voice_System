@@ -1,4 +1,4 @@
-# 🎤 Advanced Face & Voice Recognition System
+#  Advanced Face & Voice Recognition System
 
 ## Intelligent Employee Greeting System with Multi-Voice Support
 
@@ -113,7 +113,7 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 
 ```bash
 git clone <repository-url>
-cd Sarvam_Greeting_agent
+cd Simple_Greet_VoiceAgent
 ```
 
 ### 2. Create Virtual Environment
