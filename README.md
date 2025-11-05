@@ -1,4 +1,4 @@
-#  Advanced Face & Voice Recognition System
+# 🎤 Advanced Face & Voice Recognition System
 
 ## Intelligent Employee Greeting System with Multi-Voice Support
 
@@ -49,6 +49,7 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 
 - Known face: “Hello {name}, Good {time}.” (Immediate greet on detection)
 - Unknown/no face: After 2 seconds without any recognized face, plays Stark Digital services intro
+- No thoughts/jokes/birthdays; just time‑based greetings
 - Overlap prevention: next greeting waits until previous audio finishes (plus 3s)
 - Browser-based audio playback
 
@@ -81,8 +82,7 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 ┌──────────▼──────────┐          ┌─────────▼──────────────────┐
 │ LLM Message Gen     │          │  Multi-Voice Orchestrator │
 │ (Gemini Flash)      │          │  (Priority-Based Fallback) │
-│ - (reserved)        │          │  1. Edge‑TTS (Primary) 
-│ IF else Condition
+│ - (reserved)        │          │  1. Edge‑TTS (Primary)      │
 │                     │          │  2. gTTS (Fallback)         │
 └─────────────────────┘          │                             │
                                  │  5. gTTS Indian English     │
@@ -113,7 +113,7 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 
 ```bash
 git clone <repository-url>
-cd Simple_Greet_VoiceAgent
+cd Sarvam_Greeting_agent
 ```
 
 ### 2. Create Virtual Environment
@@ -224,6 +224,20 @@ Navigate to: **http://localhost:5000**
 2. Click **"Start Camera"**
 3. Allow camera permissions
 4. Face detection and greetings will start automatically
+
+### Greeting Flow Example
+
+**Employee: Shubham Kambale**
+
+| Appearance | Time | Emotion | Greeting Type | Message |
+|------------|------|---------|---------------|---------|
+| 1st (Ever) | 9:00 AM | Neutral | welcome | "Hello शुभम कांबळे, welcome to our office Stark Digital Media Services Private Limited." |
+| 2nd | 9:05 AM | Neutral | time_based | "Good morning शुभम कांबळे! Great to see you again!" |
+| 3rd | 9:10 AM | Happy | positive_thought | "शुभम कांबळे, keep up the fantastic work! You're doing amazing!" |
+| 4th | 9:15 AM | Happy | work_question | "शुभम कांबळे, how's your day going? Making great progress?" |
+| 5th | 9:20 AM | Neutral | joke | "शुभम कांबळे, why don't programmers like nature? It has too many bugs! 😄" |
+| 6th+ | 9:25 AM | Neutral | motivation | "शुभम कांबळे, you're unstoppable! Keep pushing forward!" |
+
 ---
 
 ## 🎛️ Configuration
@@ -321,6 +335,14 @@ Sarvam_Greeting_agent/
 - **GET** `/api/voice-greetings/latest` - Get latest greeting audio
 - **GET** `/outputs/voice/<filepath>` - Serve audio files (supports HTTP Range)
 - **GET** `/api/live-camera/voice/status` - Voice service status
+
+### Pronunciation Cache (optional)
+
+- **GET** `/api/pronunciation/cache?name=Full%20Name` - Get cached phonetic if present
+- **POST** `/api/pronunciation/cache` - Upsert manual correction
+  - Body: `{ "displayName": "Shubham Kamble", "phonetic": "Shubham Kaamble" }`
+- **POST** `/api/pronunciation/verify` - Mark cached entry verified
+  - Body: `{ "displayName": "Shubham Kamble" }`
 
 <!-- Analytics section removed: not used in current build -->
 
@@ -482,7 +504,7 @@ For issues or questions:
 
 ## 🎉 Credits
 
-**Developed by**: Shubham Kamble-Stark Digital Media Services Private Limited  
+**Developed by**: Stark Digital Media Services Private Limited  
 **Version**: 3.0  
 **Last Updated**: October 2025
 

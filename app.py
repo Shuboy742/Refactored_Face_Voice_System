@@ -197,7 +197,20 @@ try:
             """Generate: Hello {name}, Good {time}. Name in phonetic English for clarity."""
             try:
                 from services.pronunciation_mapper import get_tts_pronunciation
-                tts_name = get_tts_pronunciation(employee_name) if employee_name else "there"
+                # Try dynamic cache/LLM if enabled, else fallback to mapper/heuristics
+                tts_name = employee_name or "there"
+                try:
+                    if employee_name:
+                        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
+                        dyn = get_dynamic_pronunciation_manager()
+                        generated = dyn.get_or_generate(employee_name)
+                        if generated:
+                            tts_name = generated
+                        else:
+                            tts_name = get_tts_pronunciation(employee_name)
+                except Exception as _e:
+                    # Safe fallback
+                    tts_name = get_tts_pronunciation(employee_name) if employee_name else "there"
                 from datetime import datetime
                 hour = datetime.now().hour
                 if 5 <= hour < 12:
@@ -1190,6 +1203,200 @@ def live_camera_voice_status_stub():
         'voice_disabled': True
     })
 
+# =============== Admin: Employee CRUD (metadata.json) ==================
+from threading import Lock
+_meta_lock = Lock()
+
+def _meta_path() -> Path:
+    return Path('enrolled_faces') / 'metadata.json'
+
+def _read_metadata() -> dict:
+    try:
+        p = _meta_path()
+        if not p.exists():
+            return {}
+        import json
+        return json.loads(p.read_text(encoding='utf-8') or '{}')
+    except Exception as e:
+        logger.error(f"Read metadata error: {e}")
+        return {}
+
+def _write_metadata_atomic(data: dict):
+    p = _meta_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now().strftime('%Y%m%d%H%M%S')
+    # Backup
+    try:
+        if p.exists():
+            backup = p.with_suffix(f'.json.bak.{ts}')
+            backup.write_text(p.read_text(encoding='utf-8'), encoding='utf-8')
+    except Exception:
+        pass
+    tmp = p.with_suffix('.json.tmp')
+    import json, os
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    os.replace(tmp, p)
+
+def _next_emp_id(meta: dict) -> str:
+    used = [int(k) for k in meta.keys() if str(k).isdigit()]
+    n = max(used) + 1 if used else 1
+    return f"{n:03d}"
+
+@app.route('/api/employees', methods=['GET'])
+def api_employees_list():
+    meta = _read_metadata()
+    items = []
+    for k, v in meta.items():
+        if isinstance(v, dict):
+            v2 = dict(v)
+            v2['id'] = k
+            items.append(v2)
+    return jsonify({'success': True, 'employees': items})
+
+@app.route('/api/employees', methods=['POST'])
+def api_employees_create():
+    try:
+        with _meta_lock:
+            meta = _read_metadata()
+            emp_id = request.form.get('id') or _next_emp_id(meta)
+            name = (request.form.get('name') or '').strip()
+            if not name:
+                return jsonify({'success': False, 'error': 'name is required'}), 400
+            # Save photo if provided
+            photo_file = request.files.get('photo')
+            if photo_file and allowed_file(photo_file.filename):
+                # save as enrolled_faces/<id>.jpg
+                ext = photo_file.filename.rsplit('.', 1)[1].lower()
+                save_path = Path('enrolled_faces') / f"{emp_id}.{ext}"
+                save_path.parent.mkdir(parents=True, exist_ok=True)
+                photo_file.save(str(save_path))
+            # Update metadata
+            meta[str(emp_id)] = {
+                'id': str(emp_id),
+                'name': name,
+                'last_updated': datetime.now().isoformat()
+            }
+            _write_metadata_atomic(meta)
+        return jsonify({'success': True, 'id': str(emp_id), 'name': name})
+    except Exception as e:
+        logger.error(f"Create employee error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/employees/<emp_id>', methods=['PUT'])
+def api_employees_update(emp_id: str):
+    try:
+        data = request.get_json(force=True) or {}
+        name = (data.get('name') or '').strip()
+        with _meta_lock:
+            meta = _read_metadata()
+            if str(emp_id) not in meta:
+                return jsonify({'success': False, 'error': 'not found'}), 404
+            if name:
+                meta[str(emp_id)]['name'] = name
+            meta[str(emp_id)]['last_updated'] = datetime.now().isoformat()
+            _write_metadata_atomic(meta)
+        return jsonify({'success': True})
+    except Exception as e:
+        logger.error(f"Update employee error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/employees/<emp_id>/photo', methods=['POST'])
+def api_employees_photo(emp_id: str):
+    try:
+        photo_file = request.files.get('photo')
+        if not photo_file or not allowed_file(photo_file.filename):
+            return jsonify({'success': False, 'error': 'valid photo is required'}), 400
+        ext = photo_file.filename.rsplit('.', 1)[1].lower()
+        save_path = Path('enrolled_faces') / f"{emp_id}.{ext}"
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        photo_file.save(str(save_path))
+        with _meta_lock:
+            meta = _read_metadata()
+            if str(emp_id) in meta:
+                meta[str(emp_id)]['last_updated'] = datetime.now().isoformat()
+                _write_metadata_atomic(meta)
+        # Try to re-embed and upsert into Pinecone (non-blocking best-effort)
+        try:
+            current_model = get_current_model()
+            if current_model:
+                name = meta.get(str(emp_id), {}).get('name', f'Face_{emp_id}')
+                # enroll_face will detect, embed and upsert vector for this id
+                current_model.enroll_face(str(save_path), str(emp_id), name)
+                logger.info(f"🔁 Pinecone upsert for {emp_id} completed")
+        except Exception as e:
+            logger.warning(f"Pinecone re-embed failed for {emp_id}: {e}")
+        return jsonify({'success': True})
+    except Exception as e:
+        logger.error(f"Photo upload error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/employees/<emp_id>', methods=['DELETE'])
+def api_employees_delete(emp_id: str):
+    try:
+        with _meta_lock:
+            meta = _read_metadata()
+            if str(emp_id) not in meta:
+                return jsonify({'success': False, 'error': 'not found'}), 404
+            del meta[str(emp_id)]
+            _write_metadata_atomic(meta)
+        # Best-effort remove from Pinecone
+        try:
+            current_model = get_current_model()
+            if current_model and current_model.delete_face(str(emp_id)):
+                logger.info(f"🗑️ Pinecone vector deleted for {emp_id}")
+        except Exception as e:
+            logger.warning(f"Pinecone delete failed for {emp_id}: {e}")
+        return jsonify({'success': True})
+    except Exception as e:
+        logger.error(f"Delete employee error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# Pronunciation cache APIs (optional)
+@app.route('/api/pronunciation/cache', methods=['GET'])
+def api_pronunciation_get():
+    try:
+        name = request.args.get('name', '').strip()
+        if not name:
+            return jsonify({'success': False, 'error': 'name is required'}), 400
+        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
+        dyn = get_dynamic_pronunciation_manager()
+        val = dyn.get_from_cache_only(name) or ''
+        return jsonify({'success': True, 'name': name, 'phonetic': val})
+    except Exception as e:
+        logger.error(f"Pronunciation GET error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/pronunciation/cache', methods=['POST'])
+def api_pronunciation_set():
+    try:
+        data = request.get_json(force=True) or {}
+        name = (data.get('displayName') or '').strip()
+        phon = (data.get('phonetic') or '').strip()
+        if not name or not phon:
+            return jsonify({'success': False, 'error': 'displayName and phonetic are required'}), 400
+        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
+        dyn = get_dynamic_pronunciation_manager()
+        dyn.correct(name, phon)
+        return jsonify({'success': True, 'name': name, 'phonetic': phon})
+    except Exception as e:
+        logger.error(f"Pronunciation SET error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/pronunciation/verify', methods=['POST'])
+def api_pronunciation_verify():
+    try:
+        data = request.get_json(force=True) or {}
+        name = (data.get('displayName') or '').strip()
+        if not name:
+            return jsonify({'success': False, 'error': 'displayName is required'}), 400
+        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
+        dyn = get_dynamic_pronunciation_manager()
+        dyn.mark_verified(name)
+        return jsonify({'success': True, 'name': name})
+    except Exception as e:
+        logger.error(f"Pronunciation VERIFY error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/fairness/report', methods=['GET'])
 def get_fairness_report():
     """Get bias monitoring report"""
@@ -1599,6 +1806,19 @@ def camera_stream():
                                                     logger.info(f"🔄 Resolved employee name for {person_to_greet['face_id']}: {resolved_name}")
                                             except Exception as _e:
                                                 logger.debug(f"name resolution skipped: {_e}")
+                                        # Enforce per-person cooldown: 10 minutes
+                                        try:
+                                            if greeting_orchestrator.greeting_manager:
+                                                if not greeting_orchestrator.greeting_manager.should_greet(
+                                                    person_to_greet['face_id'],
+                                                    person_to_greet['name'],
+                                                    cooldown_seconds=600
+                                                ):
+                                                    logger.info(f"⏰ 10-minute cooldown active for {person_to_greet['name']}, skipping greet")
+                                                    continue
+                                        except Exception as _cool_e:
+                                            logger.debug(f"Cooldown check skipped: {_cool_e}")
+
                                         current_recognized_face_id = person_to_greet['face_id']
                                         # Reset unknown-state grace since we have a recognized person
                                         unknown_state_since = None
@@ -3250,6 +3470,15 @@ def get_registration_form_data():
     except Exception as e:
         logger.error(f"Error starting conversation: {e}")
         return jsonify({'error': str(e)}), 500
+
+@app.route('/stark_logo/<path:filename>')
+def serve_stark_logo(filename):
+    """Serve logo assets from stark_logo/ directory."""
+    try:
+        return send_from_directory('stark_logo', filename)
+    except Exception as e:
+        logger.error(f"Error serving logo asset: {e}")
+        return jsonify({'error': 'File not found'}), 404
 
     """Process user's spoken input and generate response"""
     if not dialogue_manager or not nlu_engine or not voice_command_handler:

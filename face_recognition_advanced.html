@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🚀 Advanced Face Recognition System - BEST IN CLASS</title>
+    <title>Face Recognition System</title>
     <style>
         * {
             margin: 0;
@@ -33,7 +33,7 @@
             animation: gradientShift 15s ease infinite;
             color: white;
             text-align: center;
-            padding: 50px 20px;
+            padding: 28px 20px;
             position: relative;
         }
         
@@ -44,24 +44,25 @@
         }
         
         .header h1 {
-            font-size: 3em;
-            margin-bottom: 15px;
+            font-size: 2.6em;
+            margin-bottom: 8px;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
         }
+        .header p { font-size: 1rem; opacity: .95; }
         
         .feature-badges {
             display: flex;
             justify-content: center;
             flex-wrap: wrap;
             gap: 10px;
-            margin-top: 20px;
+            margin-top: 12px;
         }
         
         .badge {
             background: rgba(255,255,255,0.2);
-            padding: 8px 16px;
+            padding: 6px 12px;
             border-radius: 25px;
-            font-size: 0.9em;
+            font-size: 0.85em;
             backdrop-filter: blur(10px);
         }
         
@@ -1234,25 +1235,33 @@
             border-color: #4ECDC4;
             background: #e8f9f8;
         }
+        /* Brand logo */
+        .brand-logo {
+            height: 120px;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15));
+        }
+
+        /* Responsive tweaks */
+        @media (max-width: 768px) {
+            .header { padding: 20px 14px; }
+            .brand-logo { height: 90px; }
+            .header h1 { font-size: 2.1em; }
+        }
         
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🚀 Advanced Face Recognition System</h1>
-            <p>The ULTIMATE AI-Powered Face Detection & Recognition Platform</p>
-            <div class="feature-badges">
-                <div class="badge">⚡ GPU Accelerated</div>
-                <div class="badge">🎯 Real-time Processing</div>
-                <div class="badge">📹 Live Camera</div>
-                <div class="badge">⚙️ Main Processing</div>
-            </div>
+            <img src="/stark_logo/Stark-Logo-1200.webp" alt="Stark Logo" class="brand-logo">
+            <h1>Face Recognition System</h1>
         </div>
         
         <div class="nav-tabs">
             <button class="nav-tab active" onclick="switchTab('main')">🏠 Main Processing</button>
             <button class="nav-tab" onclick="switchTab('camera')">📹 Live Camera</button>
+            <button class="nav-tab" onclick="switchTab('admin')">🛠️ Admin Controls</button>
         </div>
         
         <!-- Main Processing Tab -->
@@ -1584,6 +1593,20 @@
                 </div>
             </div>
         </div>
+
+        <!-- Admin Controls Tab -->
+        <div id="admin" class="tab-content">
+            <div class="section">
+                <h2>🛠️ Admin Controls</h2>
+                <p>View, edit, or delete registered employees (no impact on running greetings).</p>
+
+                <div style="margin:10px 0;">
+                    <button class="btn" onclick="loadEmployees()">🔄 Load Employees</button>
+                </div>
+
+                <div id="adminEmployees" style="margin-top:10px;"></div>
+            </div>
+        </div>
         
         <!-- Analytics Tab removed -->
         
@@ -1891,15 +1914,12 @@
             });
             
             // Show selected tab
-            document.getElementById(tabName).classList.add('active');
-            event.target.classList.add('active');
+            const tabEl = document.getElementById(tabName);
+            if (tabEl) tabEl.classList.add('active');
+            if (event && event.target) event.target.classList.add('active');
             
             // Load specific tab data
-            if (tabName === 'analytics') refreshAnalytics();
-            if (tabName === 'database') {
-                loadDatabaseInfo();
-                loadEnrolledFaces();
-            }
+            if (tabName === 'admin') loadEmployees();
         }
         
         // Optimization controls
@@ -1989,7 +2009,8 @@
         }
         
         // Enhanced form handlers with progress
-        document.getElementById('enrollForm').addEventListener('submit', async (e) => {
+        const enrollFormEl = document.getElementById('enrollForm');
+        if (enrollFormEl) enrollFormEl.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             // Validate multiple image upload
@@ -2088,7 +2109,7 @@
                     e.target.reset();
                     // Clear the image display
                     displaySelectedImages();
-                    setTimeout(() => refreshAnalytics(), 1000);
+                    // analytics removed
                 }
             } catch (error) {
                 result.className = 'result error';
@@ -2101,7 +2122,8 @@
         });
         
         // Enhanced media processing with progress
-        document.getElementById('processForm').addEventListener('submit', async (e) => {
+        const processFormEl = document.getElementById('processForm');
+        if (processFormEl) processFormEl.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const formData = new FormData(e.target);
@@ -2236,7 +2258,7 @@
                     `;
                 }
                 
-                setTimeout(() => refreshAnalytics(), 2000);
+                // analytics removed
                 
             } catch (error) {
                 result.className = 'result error';
@@ -2870,21 +2892,8 @@
             }, 1000);
         }
         
-        // Analytics functionality
-        async function refreshAnalytics() {
-            try {
-                const response = await fetch('/api/analytics');
-                const data = await response.json();
-                
-                if (data.success) {
-                    document.getElementById('totalProcessed').textContent = data.analytics.files_processed;
-                    document.getElementById('storageUsed').textContent = data.analytics.total_output_size_mb + ' MB';
-                    document.getElementById('enrolledFaces').textContent = data.analytics.enrolled_faces;
-                }
-            } catch (error) {
-                console.error('Analytics error:', error);
-            }
-        }
+        // Analytics removed in this build
+        function refreshAnalytics() { return; }
         
         // Database management
         
@@ -3097,6 +3106,45 @@
             }
         }
 
+        // Admin Controls
+        async function loadEmployees() {
+            try {
+                const r = await fetch('/api/employees');
+                const data = await r.json();
+                const box = document.getElementById('adminEmployees');
+                if (!box) return;
+                if (!data.success) { box.innerHTML = 'Failed to load'; return; }
+                box.innerHTML = (data.employees || []).map(e => `
+                    <div style="display:flex;gap:10px;align-items:center;margin:6px 0;">
+                        <div><strong>${e.id}</strong></div>
+                        <input value="${e.name || ''}" data-id="${e.id}" class="adm-name" style="min-width:220px;">
+                        <input type="file" data-id="${e.id}" class="adm-photo" accept="image/*">
+                        <button class="btn btn-secondary" onclick="adminUpdate('${e.id}')">💾 Save</button>
+                        <button class="btn btn-danger" onclick="adminDelete('${e.id}')">🗑️ Delete</button>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error('admin load', e);
+            }
+        }
+
+        // add employee UI removed per requirements
+
+        async function adminUpdate(id) {
+            const input = [...document.querySelectorAll('.adm-name')].find(x => x.dataset.id===id);
+            if (!input) return;
+            await fetch(`/api/employees/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: input.value })});
+            loadEmployees();
+        }
+
+        // replace photo flow removed
+
+        async function adminDelete(id) {
+            if (!confirm('Delete this employee?')) return;
+            await fetch(`/api/employees/${id}`, { method:'DELETE' });
+            loadEmployees();
+        }
+
         async function loadDatabaseInfo() {
             try {
                 const response = await fetch('/api/face-database');
@@ -3237,7 +3285,8 @@
         }
         
         // Employee form submission
-        document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+        const employeeFormEl = document.getElementById('employeeForm');
+        if (employeeFormEl) employeeFormEl.addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const formData = {
@@ -3318,6 +3367,7 @@
         
         // Backup: Enable on any click (but startCamera will enable it first)
         document.addEventListener('click', enableAudio, { once: true });
+        // no add form listener (removed)
         
         console.log('🎤 Voice greeting system ready - Click "Start Camera" to begin');
     </script>

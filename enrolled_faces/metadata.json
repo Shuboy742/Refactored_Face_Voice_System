@@ -1,11 +1,11 @@
 {
   "001": {
     "enrolled_date": "2025-10-03T12:52:39.251701",
-    "times_recognized": 6344,
+    "times_recognized": 6403,
     "confidence_threshold": 0.8,
     "name": "Shubham Kambale",
     "last_updated": "2025-10-13T14:30:59.890162",
-    "last_recognized": "2025-11-04T19:14:36.206566"
+    "last_recognized": "2025-11-05T15:02:06.268623"
   },
   "002": {
     "enrolled_date": "2025-10-03T14:06:22.282598",
@@ -30,26 +30,5 @@
     "name": "Prabhuraj Dhondge",
     "last_updated": "2025-10-07T11:33:15.057059",
     "last_recognized": "2025-11-03T15:20:23.504018"
-  },
-  "005": {
-    "enrolled_date": "2025-10-14T16:52:13.510432",
-    "times_recognized": 36,
-    "confidence_threshold": 0.8,
-    "name": "Anjali Jadhav",
-    "person_type": "employee",
-    "employee_id": "296",
-    "position": "HR Head",
-    "department": "HR",
-    "dob": "1999-12-04",
-    "jod": "2022-12-11",
-    "special_notes": "Motivated HR of Stark Digital Media Services Private Limited",
-    "enrollment_date": "2025-10-14T16:52:08.780052",
-    "image_count": 1,
-    "image_paths": [
-      "uploads/005_0_b99e8d026c254a90826cd9edd64ef139.png"
-    ],
-    "work_schedule": "morning",
-    "last_updated": "2025-10-14T16:52:13.510482",
-    "last_recognized": "2025-10-15T12:09:42.132360"
   }
 }

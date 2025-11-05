@@ -2,260 +2,45 @@
   "001": {
     "name": "Shubham Kamble",
     "first_seen_date": "2025-11-03",
-    "last_greeted": "2025-11-04T19:14:37.571960",
+    "last_greeted": "2025-11-05T15:02:02.535974",
     "greetings_today": [
       {
         "type": "time_simple",
-        "text": "Good morning \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T11:18:19.640318"
+        "text": "Hello Shubham Kaamble, Good morning.",
+        "timestamp": "2025-11-05T11:44:19.878972"
       },
       {
         "type": "time_simple",
-        "text": "Good morning \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T11:38:40.374709"
+        "text": "Hello Shubham Kaamble, Good morning.",
+        "timestamp": "2025-11-05T11:54:00.269097"
       },
       {
         "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T12:00:45.442757"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T14:23:01.254777"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T14:42:17.400018"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:00:04.694173"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:00:16.208640"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:00:29.361401"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:00:32.152472"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:00:42.056923"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:08:55.645316"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:13:18.585295"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:02.280702"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:05.105051"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:08.724154"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:34.970315"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:46.524937"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:49.664488"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:51.983297"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon \u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947, hope you have a good day.",
-        "timestamp": "2025-11-04T15:23:54.756998"
-      },
-      {
-        "type": "time_simple",
-        "text": "Good afternoon Shoo-bhum Kamblay, hope you have a good day.",
-        "timestamp": "2025-11-04T15:39:03.687155"
-      },
-      {
-        "type": "time_simple",
-        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
-        "timestamp": "2025-11-04T15:44:58.402498"
-      },
-      {
-        "type": "time_simple",
-        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
-        "timestamp": "2025-11-04T15:53:25.369771"
-      },
-      {
-        "type": "time_simple",
-        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
-        "timestamp": "2025-11-04T15:53:29.310967"
-      },
-      {
-        "type": "time_simple",
-        "text": "<speak version=\"1.0\" xml:lang=\"en-US\"><voice name=\"en-IN-NeerjaNeural\">Good afternoon <lang xml:lang=\"mr-IN\">\u0936\u0941\u092d\u092e \u0915\u093e\u0902\u092c\u0933\u0947</lang>, hope you have a good day.</voice></speak>",
-        "timestamp": "2025-11-04T15:53:33.675962"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
-        "timestamp": "2025-11-04T15:58:38.109703"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
-        "timestamp": "2025-11-04T15:58:40.420363"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shoo-bhum Kamblay, Good afternoon.",
-        "timestamp": "2025-11-04T15:58:44.206060"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kamblay, Good afternoon.",
-        "timestamp": "2025-11-04T16:01:27.448681"
+        "text": "Hello Shubham Kaamble, Good morning.",
+        "timestamp": "2025-11-05T11:54:06.091744"
       },
       {
         "type": "time_simple",
         "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:06:14.666453"
+        "timestamp": "2025-11-05T14:50:12.490797"
       },
       {
         "type": "time_simple",
         "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:06:18.781480"
+        "timestamp": "2025-11-05T14:54:44.987580"
       },
       {
         "type": "time_simple",
         "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:06:24.626699"
+        "timestamp": "2025-11-05T15:01:53.283548"
       },
       {
         "type": "time_simple",
         "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:06:33.947990"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:06:42.170272"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:26:25.372591"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:26:28.127617"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:39:53.543264"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:39:56.253780"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:39:58.577116"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:40:00.961650"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:40:04.851694"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:50:47.361091"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:50:50.862364"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:50:52.862600"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:50:55.292651"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:50:58.022421"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-04T16:51:02.318474"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good evening.",
-        "timestamp": "2025-11-04T17:16:18.823060"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good evening.",
-        "timestamp": "2025-11-04T19:14:31.519341"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good evening.",
-        "timestamp": "2025-11-04T19:14:37.571960"
+        "timestamp": "2025-11-05T15:02:02.535974"
       }
     ],
-    "total_greetings": 53,
+    "total_greetings": 60,
     "greeting_types_used": [
       "time_simple"
     ],

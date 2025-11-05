@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 VOICE_CACHE_DIR = Path(__file__).parent.parent / "outputs" / "voice"
-MAX_AGE_DAYS = 7
+MAX_AGE_DAYS = 3
 DRY_RUN = False  # Set to True to see what would be deleted without actually deleting
 
 
@@ -74,9 +74,16 @@ def cleanup_old_voice_files(max_age_days=7, dry_run=False):
     kept_size = 0
     error_count = 0
     
-    # Find all voice files
+    # Find all voice files (SAFE: only cache/speech/test prefixed files)
+    SAFE_PREFIXES = ("cache_", "speech_", "test_")
     for file_path in VOICE_CACHE_DIR.rglob("*.mp3"):
         try:
+            base = file_path.name
+            if not base.startswith(SAFE_PREFIXES):
+                # Keep non-cache greeting files; we never delete employee greets here
+                kept_count += 1
+                kept_size += file_path.stat().st_size
+                continue
             file_age = get_file_age_days(file_path)
             file_size = file_path.stat().st_size
             
