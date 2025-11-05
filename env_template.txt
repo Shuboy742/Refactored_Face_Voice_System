@@ -1,0 +1,20 @@
+# Example environment file for Edge‑TTS primary + gTTS fallback
+# Copy this file to .env and fill in values as needed
+
+# --- Optional external services (not required for core flow) ---
+ELEVEN_API_KEY=
+VOICE_ID=MmQVkVZnQ0dUbfWzcW6f
+GEMINI_API_KEY=
+PINECONE_API_KEY=
+PINECONE_ENVIRONMENT=
+PINECONE_INDEX_NAME=
+
+# --- App settings ---
+FLASK_ENV=production
+PYTHONUNBUFFERED=1
+
+# --- Paths (leave default) ---
+UPLOAD_FOLDER=uploads
+OUTPUT_FOLDER=outputs
+STATIC_FOLDER=static
+
