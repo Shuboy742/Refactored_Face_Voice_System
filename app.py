@@ -45,28 +45,6 @@ for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.con
 # Track last recognized face id for browser filtering
 current_recognized_face_id = None
 
-# Lightweight app metrics and health tracking (non-invasive)
-APP_STARTED_AT = time.time()
-METRICS = {
-    'total_greetings': 0,
-    'known_greetings': 0,
-    'unknown_greetings': 0,
-    'last_greet_at': None
-}
-
-def _record_metric(kind: str) -> None:
-    try:
-        now = time.time()
-        METRICS['last_greet_at'] = now
-        METRICS['total_greetings'] += 1
-        if kind == 'known':
-            METRICS['known_greetings'] += 1
-        elif kind == 'unknown':
-            METRICS['unknown_greetings'] += 1
-    except Exception:
-        # Metrics must never break main flow
-        pass
-
 # Multi-Voice Assistant and Greeting Service imports with fallback support
 try:
     from services.multi_voice_orchestrator import get_multi_voice_orchestrator, VoiceProvider
@@ -1856,8 +1834,6 @@ def camera_stream():
                                         
                                         if greeting_result:
                                             logger.info(f"🎤 Greeted {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f}): {greeting_result['greeting_type']}")
-                                            # Metrics: record a successful known-face greeting
-                                            _record_metric('known')
                                             
                                             # Calculate completion time: current_time + audio_duration + 3 seconds delay
                                             audio_duration = greeting_result.get('audio_duration', 5.0)  # Default 5 seconds if not available
@@ -1934,8 +1910,6 @@ def camera_stream():
                                             last_unknown_greet_time = current_time
                                             unknown_in_progress = True
                                             logger.info("🎤 Played unknown/visitor announcement")
-                                            # Metrics: record a successful unknown greeting
-                                            _record_metric('unknown')
                                             unknown_state_since = None
                                 except Exception as e:
                                     logger.error(f"❌ Unknown visitor announcement error: {e}")
@@ -2125,43 +2099,6 @@ def batch_process():
     except Exception as e:
         logger.error(f"Error in batch processing: {e}")
         return jsonify({'success': False, 'message': f'Batch processing error: {str(e)}'}), 500
-
-# ---- Lightweight Health and Metrics Endpoints (safe; read-only) ----
-@app.route('/healthz')
-def healthz():
-    try:
-        voice_status = {}
-        try:
-            if 'multi_voice_orchestrator' in globals() and multi_voice_orchestrator:
-                voice_status = multi_voice_orchestrator.get_service_status()
-        except Exception as _e:
-            voice_status = {'error': str(_e)}
-        uptime = time.time() - APP_STARTED_AT
-        return jsonify({
-            'ok': True,
-            'uptime_seconds': int(uptime),
-            'current_recognized_face_id': current_recognized_face_id,
-            'voice': voice_status
-        })
-    except Exception as e:
-        return jsonify({'ok': False, 'error': str(e)}), 500
-
-
-@app.route('/metrics')
-def metrics():
-    try:
-        stats = {}
-        try:
-            if 'multi_voice_orchestrator' in globals() and multi_voice_orchestrator:
-                stats = multi_voice_orchestrator.get_stats()
-        except Exception as _e:
-            stats = {'error': str(_e)}
-        return jsonify({
-            'metrics': METRICS,
-            'voice_stats': stats
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 # 🚀 NEW FEATURE: Face Quality Assessment
 @app.route('/api/assess-face-quality', methods=['POST'])
