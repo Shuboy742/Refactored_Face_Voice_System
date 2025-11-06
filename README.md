@@ -615,3 +615,12 @@ For issues or questions:
 ---
 
 **🎤 Make your employees feel special with AI-powered personalized greetings! ✨**
+
+**Here IS the demo of working application**
+<img width="1600" height="900" alt="pic1" src="https://github.com/user-attachments/assets/079ccb16-6384-4f9e-99e3-c75cd24ca807" />
+
+<img width="1600" height="900" alt="pic2" src="https://github.com/user-attachments/assets/aa9ea3bc-0668-42d3-ac43-959d9f0d7e98" />
+
+<img width="1600" height="900" alt="pic3" src="https://github.com/user-attachments/assets/46e09827-64d9-4ea0-a52b-2832548f7674" />
+
+<img width="1600" height="900" alt="pic4" src="https://github.com/user-attachments/assets/44494909-3724-4e37-b3dd-31a0ded99f87" />
