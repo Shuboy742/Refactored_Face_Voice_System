@@ -1,34 +1,62 @@
 {
-  "001": {
-    "enrolled_date": "2025-10-03T12:52:39.251701",
-    "times_recognized": 6403,
-    "confidence_threshold": 0.8,
-    "name": "Shubham Kambale",
-    "last_updated": "2025-10-13T14:30:59.890162",
-    "last_recognized": "2025-11-05T15:02:06.268623"
-  },
   "002": {
     "enrolled_date": "2025-10-03T14:06:22.282598",
-    "times_recognized": 391,
+    "times_recognized": 471,
     "confidence_threshold": 0.8,
     "name": "Yash Amrutkar",
     "last_updated": "2025-10-03T14:06:22.282627",
-    "last_recognized": "2025-11-04T17:02:54.724238"
+    "last_recognized": "2025-11-06T16:24:20.707067"
   },
   "003": {
     "enrolled_date": "2025-10-03T14:17:07.163866",
-    "times_recognized": 49,
+    "times_recognized": 53,
     "confidence_threshold": 0.8,
     "name": "Kunal Mane",
     "last_updated": "2025-10-03T14:17:07.163889",
-    "last_recognized": "2025-11-04T16:13:57.086878"
+    "last_recognized": "2025-11-06T15:03:19.650042"
   },
   "004": {
-    "enrolled_date": "2025-10-07T11:33:15.057036",
-    "times_recognized": 165,
+    "enrolled_date": "2025-11-06T15:19:52.124418",
+    "times_recognized": 17,
     "confidence_threshold": 0.8,
     "name": "Prabhuraj Dhondge",
-    "last_updated": "2025-10-07T11:33:15.057059",
-    "last_recognized": "2025-11-03T15:20:23.504018"
+    "person_type": "employee",
+    "employee_id": "422",
+    "position": "AI Engineer",
+    "department": "Development",
+    "dob": "2002-04-16",
+    "jod": "2025-07-01",
+    "phone": "9022129855",
+    "enrollment_date": "2025-11-06T15:19:46.007756",
+    "image_count": 3,
+    "image_paths": [
+      "uploads/004_0_254eca27d1504fc3aba58969704295b4.jpg",
+      "uploads/004_1_ce0e61381904448197a424d72a8c1782.jpg",
+      "uploads/004_2_1369fb339ba24d568b09c8417ae09f0b.jpg"
+    ],
+    "work_schedule": "morning",
+    "last_updated": "2025-11-06T16:07:41.069820",
+    "last_recognized": "2025-11-06T15:34:50.496342"
+  },
+  "001": {
+    "enrolled_date": "2025-11-06T16:27:57.373796",
+    "times_recognized": 3,
+    "confidence_threshold": 0.8,
+    "name": "Shubham Kamble",
+    "person_type": "employee",
+    "employee_id": "420",
+    "position": "AI Engineer",
+    "department": "Development",
+    "phone": "9370392907",
+    "enrollment_date": "2025-11-06T16:27:54.620124",
+    "image_count": 3,
+    "image_paths": [
+      "uploads/001_0_1a5fdc27d4804479bc56cf313857a92f.jpg",
+      "uploads/001_1_a4dc63cab32e4e75875534662103c7a1.jpeg",
+      "uploads/001_2_e66379b454e94d40ad1870811fb7f462.jpg"
+    ],
+    "work_schedule": "morning",
+    "last_updated": "2025-11-06T16:27:57.373843",
+    "last_recognized": "2025-11-06T16:28:26.476916"
   }
 }

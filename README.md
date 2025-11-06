@@ -1,57 +1,45 @@
-# 🎤 Advanced Face & Voice Recognition System
+# 🎤 EdgeTTS Face Voice Agent
 
-## Intelligent Employee Greeting System with Multi-Voice Support
+## Intelligent Face Recognition & Voice Greeting System
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An advanced AI-powered face recognition and voice greeting system featuring fast detection, simplified two-voice TTS (Edge‑TTS → gTTS), and clean time‑based greetings for Stark Digital Media Services Private Limited.
+An advanced AI-powered face recognition and voice greeting system featuring real-time detection, intelligent visitor tracking, and automated greetings for employees and visitors.
 
 ---
 
 ## ✨ Key Features
 
-### 🎯 Face Recognition
-- **YOLO8n** for fast face detection
-- **FaceNet** for accurate face recognition
-- **Pinecone Vector Database** for scalable face embeddings
-- Real-time camera stream processing
+### 🎯 Face Recognition System
+- **YOLO8n** for fast, accurate face detection
+- **FaceNet (InceptionResnetV1)** for 512-dimensional face embeddings
+- **Pinecone Vector Database** for scalable similarity search
+- Real-time camera stream processing (MJPEG)
 - 95%+ recognition accuracy
-- Robust detection at multiple angles (45° left/right)
+- Robust detection at multiple angles
 
-### 🎭 Emotion Detection
-- Real-time facial emotion analysis
-- 7 emotions: Happy, Sad, Angry, Neutral, Fear, Disgust, Surprise
-- Adaptive greeting responses based on detected emotions
-- Sentiment-based emotion fallback
+### 🎤 Voice Greeting System
+- **Primary**: Edge TTS (en-IN-NeerjaNeural) - Natural Indian English voice
+- **Fallback**: gTTS (Google Text-to-Speech) - Indian English accent
+- **Time-based greetings** for employees: "Good morning, Sam!"
+- **Energetic welcome message** for unknown visitors
+- Non-blocking audio playback (threaded)
+- Automatic fallback if primary TTS fails
 
-### 🎤 Voice System (Simplified)
-- **Primary Voice**: Edge‑TTS (en‑IN‑NeerjaNeural)
-- **Fallback**: gTTS (Indian English)
+### 👥 Smart Visitor Tracking
+- **2-minute cooldown** between greetings for same person
+- **Session management** - prevents spam during continuous detection
+- **4-second confirmation delay** for unknown faces (avoids greeting passers-by)
+- **Immediate greeting** for known employees
+- Thread-safe implementation with JSON persistence
 
-- **Smart Greeting Timing**:
-  - Audio duration-aware cooldown
-  - 3-second delay AFTER audio completes
-  - Prevents overlapping greetings
-  - Ensures clear identification before greeting
-
-### 🇮🇳 Marathi Devanagari Pronunciation System
-- **Primary**: Marathi Devanagari translation for names (100% accuracy)
-  - Translates names to Devanagari script: "Shubham Kambale" → "शुभम कांबळे"
-  - TTS reads Devanagari phonetically for perfect pronunciation
-  - Bilingual output: English greeting + Devanagari names
-- **Fallback**: Advanced phonetic system (83.7% accuracy)
-  - Pattern recognition for Marathi surnames (-le, -kar, -av, etc.)
-  - User feedback learning for continuous improvement
-
-### 🤖 Smart Greeting Logic (Simplified)
-
-- Known face: “Hello {name}, Good {time}.” (Immediate greet on detection)
-- Unknown/no face: After 2 seconds without any recognized face, plays Stark Digital services intro
-- No thoughts/jokes/birthdays; just time‑based greetings
-- Overlap prevention: next greeting waits until previous audio finishes (plus 3s)
-- Browser-based audio playback
+### 🛠️ Admin Controls
+- View, edit, and delete registered employees
+- Upload/update employee photos
+- Automatic face re-enrollment on photo update
+- Real-time face recognition status
 
 ---
 
@@ -59,45 +47,80 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     Web Interface (HTML/JS)                  │
-│                    http://localhost:5000                     │
+│                  Web Interface (HTML/JS)                    │
+│                   http://localhost:5000                     │
 └───────────────────────┬─────────────────────────────────────┘
                         │
 ┌───────────────────────▼─────────────────────────────────────┐
-│                    Flask Backend (app.py)                    │
-│  - Camera streaming     - Face recognition                   │
-│  - Greeting orchestration  - API endpoints                   │
+│                  Flask Backend (app.py)                     │
+│  • Camera streaming (MJPEG)                                  │
+│  • Face recognition API                                      │
+│  • Voice greeting orchestration                              │
+│  • Admin controls                                            │
 └─────┬─────────┬──────────┬─────────────┬───────────────────┘
       │         │          │             │
 ┌─────▼──┐ ┌───▼────┐ ┌───▼──────┐ ┌───▼──────────────────┐
-│ YOLO8n │ │FaceNet │ │ Pinecone │ │ Emotion Detection    │
-│Detector│ │Embedder│ │ Database │ │ (Facial + Sentiment) │
-└────────┘ └────────┘ └──────────┘ └──────────────────────┘
-                                            │
-┌───────────────────────────────────────────▼─────────────────┐
-│              Greeting Manager                              │
-│  - Overlap prevention   - Unknown 2s grace                   │
-└──────────┬────────────────────────────────┬─────────────────┘
-           │                                │
-┌──────────▼──────────┐          ┌─────────▼──────────────────┐
-│ LLM Message Gen     │          │  Multi-Voice Orchestrator │
-│ (Gemini Flash)      │          │  (Priority-Based Fallback) │
-│ - (reserved)        │          │  1. Edge‑TTS (Primary)      │
-│                     │          │  2. gTTS (Fallback)         │
-└─────────────────────┘          │                             │
-                                 │  5. gTTS Indian English     │
-                                 └────────────────────────────┘
+│ YOLO8n │ │FaceNet │ │ Pinecone │ │ Voice Service         │
+│Detector│ │Embedder│ │ Database  │ │ (Edge TTS + gTTS)     │
+└────────┘ └────────┘ └──────────┘ └────────────────────────┘
+      │         │          │             │
+      └─────────┴──────────┴─────────────┘
+                        │
+            ┌───────────▼──────────────┐
+            │   Visitor Tracker        │
+            │  • Session Management     │
+            │  • Cooldown Tracking     │
+            │  • Unknown Face Delay    │
+            └──────────────────────────┘
 ```
+
+---
+
+## 🔄 Complete Workflow
+
+### Face Detection & Recognition Flow
+
+1. **Camera Capture** → Frame captured from webcam
+2. **Face Detection** → YOLO8n detects faces in frame
+3. **Face Extraction** → Crop and preprocess face region
+4. **Embedding Generation** → FaceNet creates 512-D vector
+5. **Vector Search** → Query Pinecone for similar faces
+6. **Recognition** → Match found → Employee identified
+7. **Voice Greeting** → Generate and play appropriate greeting
+
+### Voice Greeting Logic
+
+**Known Employees:**
+```
+Frame 1: Employee detected → ✅ GREET IMMEDIATELY
+         "Good morning, Sam!"
+Frame 2-1000: Still in frame → Silent (session active)
+```
+
+**Unknown Visitors:**
+```
+Frame 1: Unknown detected → ⏱️ Start 4s timer
+Frame 2-120: Still unknown → Countdown (3.9s, 3.8s...)
+Frame 121 (4s passed): Still unknown → ✅ GREET
+         "Welcome to Stark Digital's AI Studio!..."
+Frame 122-1000: Still unknown → Silent (session active)
+```
+
+**Cooldown System:**
+- **2-minute cooldown** between greetings for same person
+- **Session timeout**: 5 seconds without detection = session ends
+- **Unknown confirmation**: 4 seconds before greeting unknown faces
 
 ---
 
 ## 📋 Prerequisites
 
 - **Python**: 3.11 or higher
-- **OS**: Linux (Ubuntu 20.04+ recommended)
+- **OS**: Linux (Ubuntu 20.04+), Windows, or macOS
 - **RAM**: 8GB minimum, 16GB recommended
-- **Storage**: 5GB free space
+- **GPU**: Optional but recommended (CUDA-compatible)
 - **Camera**: Webcam for real-time face detection
+- **Storage**: 5GB free space
 
 ### API Keys Required
 
@@ -112,8 +135,8 @@ An advanced AI-powered face recognition and voice greeting system featuring fast
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
-cd Sarvam_Greeting_agent
+git clone https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent.git
+cd EdgeTTS_Face_VoiceAgent
 ```
 
 ### 2. Create Virtual Environment
@@ -137,8 +160,7 @@ Download the YOLO face detection model and place it in `Models/Face_Models/`:
 
 ```bash
 mkdir -p Models/Face_Models
-# Download Face_Detect_best.pt from: https://github.com/akanametov/yolo-face
-# Place in Models/Face_Models/
+# Download Face_Detect_best.pt and place in Models/Face_Models/
 ```
 
 ### 5. Configure Environment
@@ -146,15 +168,13 @@ mkdir -p Models/Face_Models
 Create a `.env` file in the project root:
 
 ```env
-# Face Recognition (Pinecone)
+# Face Recognition (Pinecone) - REQUIRED
 PINECONE_API_KEY=your_pinecone_api_key_here
-PINECONE_ENVIRONMENT=your_pinecone_environment_here
-PINECONE_INDEX_NAME=face-recognition-index
-PINECONE_DIMENSION=512
-PINECONE_METRIC=cosine
 ```
 
 ### 6. Initialize Pinecone Index
+
+The system will automatically create the index on first run, or you can create it manually:
 
 ```python
 from pinecone import Pinecone, ServerlessSpec
@@ -168,32 +188,9 @@ pc.create_index(
 )
 ```
 
-### 7. Enroll Employees
-
-Place employee photos in `Photos/` directory (named as `EmployeeName.jpg`).
-
-Update `enrolled_faces/metadata.json`:
-
-```json
-{
-  "001": {
-    "id": "001",
-    "name": "Shubham Kambale",
-    "position": "Software Engineer",
-    "department": "Engineering",
-    "email": "shubham@company.com",
-    "phone": "+91-1234567890",
-    "dob": "1990-01-15",
-    "date_joined": "2023-01-01",
-    "status": "active"
-  }
-}
-```
-
-### 8. Run the Application
+### 7. Run the Application
 
 ```bash
-source venv/bin/activate
 python app.py
 ```
 
@@ -204,7 +201,7 @@ chmod +x start.sh
 ./start.sh
 ```
 
-### 9. Open Web Interface
+### 8. Open Web Interface
 
 Navigate to: **http://localhost:5000**
 
@@ -214,103 +211,95 @@ Navigate to: **http://localhost:5000**
 
 ### Enrolling New Employees
 
-1. Add employee photo to `Photos/` directory
-2. Update `enrolled_faces/metadata.json` with employee details
-3. System will auto-sync and enroll the face
+**Method 1: Via Web Interface**
+1. Go to **Admin Controls** tab
+2. Click **"Load Employees"**
+3. Enter employee name and upload photo
+4. Click **"Save"**
+5. System automatically enrolls face and updates Pinecone
 
-### Using the Web Interface
+**Method 2: Via API**
+```bash
+curl -X POST http://localhost:5000/api/enroll \
+  -F "enrollImages=@employee_photo.jpg" \
+  -F "faceName=John Doe" \
+  -F "faceId=001"
+```
+
+### Updating Employee Photos
+
+1. Go to **Admin Controls** tab
+2. Click **"Load Employees"**
+3. Click **"Choose file"** next to employee
+4. Select new photo
+5. Click **"Save"**
+6. System automatically:
+   - Saves new image to `enrolled_faces/{id}.jpg`
+   - Re-enrolls face in Pinecone
+   - Updates face recognition immediately
+   - Shows success message: "✅ Employee image updated successfully!"
+
+### Using Real-Time Camera
 
 1. Open `http://localhost:5000`
-2. Click **"Start Camera"**
-3. Allow camera permissions
-4. Face detection and greetings will start automatically
+2. Click **"Live Camera"** tab
+3. Click **"Start Camera"** button
+4. Allow camera permissions
+5. Face detection and greetings start automatically
 
-### Greeting Flow Example
+### Greeting Behavior
 
-**Employee: Shubham Kambale**
+**Known Employee:**
+- Detected → Greeted immediately with time-based greeting
+- Example: "Good morning, Sam!" (at 9:00 AM)
 
-| Appearance | Time | Emotion | Greeting Type | Message |
-|------------|------|---------|---------------|---------|
-| 1st (Ever) | 9:00 AM | Neutral | welcome | "Hello शुभम कांबळे, welcome to our office Stark Digital Media Services Private Limited." |
-| 2nd | 9:05 AM | Neutral | time_based | "Good morning शुभम कांबळे! Great to see you again!" |
-| 3rd | 9:10 AM | Happy | positive_thought | "शुभम कांबळे, keep up the fantastic work! You're doing amazing!" |
-| 4th | 9:15 AM | Happy | work_question | "शुभम कांबळे, how's your day going? Making great progress?" |
-| 5th | 9:20 AM | Neutral | joke | "शुभम कांबळे, why don't programmers like nature? It has too many bugs! 😄" |
-| 6th+ | 9:25 AM | Neutral | motivation | "शुभम कांबळे, you're unstoppable! Keep pushing forward!" |
-
----
-
-## 🎛️ Configuration
-
-### Greeting Cooldown
-
-The system automatically calculates cooldown based on audio duration:
-
-```python
-# After audio completes, wait 3 seconds before next greeting
-per_person_cooldown_after_audio = 3  # seconds
-```
-
-### Face Detection Stability
-
-```python
-stable_detection_required_time = 1.5  # seconds
-stable_detection_required_frames = 3  # frames
-```
-
-### Voice Priority
-
-Voice priority is configured in `services/multi_voice_orchestrator.py`:
-
-```python
-primary_provider = VoiceProvider.EDGE
-fallback_providers = [VoiceProvider.GTTS]
-```
+**Unknown Visitor:**
+- Detected → 4-second confirmation timer starts
+- Still visible after 4 seconds → Welcome message plays
+- Example: "Welcome to Stark Digital's AI Studio! We're here to offer our amazing AI services..."
 
 ---
 
 ## 🏗️ Project Structure
 
 ```
-Sarvam_Greeting_agent/
+EdgeTTS_Face_VoiceAgent/
 ├── app.py                          # Main Flask application
-├── model3.py                       # Face recognition logic
+├── model3.py                       # Face recognition model (YOLO + FaceNet)
+├── voice_service.py                # TTS service (Edge TTS + gTTS)
+├── visitor_tracker.py              # Visitor cooldown & session management
 ├── requirements.txt                # Python dependencies
 ├── start.sh                        # Quick start script
-├── face_recognition_advanced.html  # Web interface
+├── face_recognition_advanced.html # Web interface
 │
 ├── services/                       # Core services
-│   ├── multi_voice_orchestrator.py  # Voice coordinator (Edge → gTTS)
-│   ├── edge_tts_voice_assistant.py  # Edge‑TTS helper
-│   ├── production_voice_assistant.py  # gTTS wrapper
-│   ├── greeting_manager.py         # Greeting history & tracking
-│   ├── marathi_name_translator.py  # Devanagari translation (optional)
-│   ├── pronunciation_mapper.py     # Phonetic fallback system
-│   ├── pronunciation_mapper.py     # Phonetic fallback system
-│   ├── emotion_detection_sentiment.py  # Emotion detection
-│   ├── fairness_tracker.py         # Fairness monitoring
-│   ├── db_users.py                 # Database operations
-│   └── auto_sync_service.py        # Metadata sync
+│   ├── auto_sync_service.py       # Metadata sync service
+│   ├── db_users.py                # Database operations
+│   ├── employee_registration.py  # Employee management
+│   └── sync_employees.py          # Employee sync service
 │
 ├── enrolled_faces/                 # Employee face images
-│   ├── 001.jpg
-│   ├── 002.jpg
-│   └── metadata.json               # Employee information
+│   ├── 001.jpg, 002.jpg, ...      # Employee photos
+│   └── metadata.json              # Employee information
 │
 ├── Models/                         # AI Models
 │   └── Face_Models/
-│       └── Face_Detect_best.pt     # YOLO8n model (download separately)
+│       └── Face_Detect_best.pt    # YOLO8n model (download separately)
 │
 ├── outputs/                        # Generated files
-│   └── voice/
-│       └── YYYY-MM-DD/             # Daily greetings
+│   └── voice/                     # Voice greeting audio files
+│       └── YYYY-MM-DD/            # Daily folders
 │
 ├── data/                           # Runtime data
-│   ├── greeting_state.json         # Greeting history
-│   ├── fairness_tracking.json      # Fairness metrics
-│   └── name_devanagari_cache.json  # Translation cache
+│   ├── greeting_state.json        # Greeting history
+│   ├── fairness_tracking.json     # Fairness metrics
+│   └── pronunciations.db          # Pronunciation cache
 │
-└── README.md                       # Main documentation (this file)
+├── scripts/                        # Utility scripts
+│   ├── cleanup_voice_cache.py    # Clean old voice files
+│   └── setup_auto_cleanup.sh     # Auto-cleanup setup
+│
+└── README.md                       # This file
 ```
 
 ---
@@ -321,76 +310,170 @@ Sarvam_Greeting_agent/
 
 - **GET** `/` - Web interface
 - **GET** `/api/health` - System health check
-- **POST** `/api/enroll` - Enroll new face
-- **POST** `/api/process` - Process image/video
+- **GET** `/api/model-info` - Model information
+
+### Face Recognition
+
+- **POST** `/api/enroll` - Enroll new face (supports multiple images)
+- **POST** `/api/process` - Process image/video for face recognition
+- **GET** `/api/faces` - Get list of enrolled faces
+- **DELETE** `/api/faces/<face_id>` - Delete enrolled face
+- **PUT** `/api/faces/<face_id>` - Update face metadata
+- **POST** `/api/faces/<face_id>/verify` - Verify face similarity
 
 ### Camera & Streaming
 
 - **POST** `/api/camera/start` - Start camera stream
 - **POST** `/api/camera/stop` - Stop camera stream
-- **GET** `/api/camera/stream` - Live video stream
+- **GET** `/api/camera/stream` - Live MJPEG video stream
 
-### Voice & Greetings
+### Employee Management
 
-- **GET** `/api/voice-greetings/latest` - Get latest greeting audio
-- **GET** `/outputs/voice/<filepath>` - Serve audio files (supports HTTP Range)
-- **GET** `/api/live-camera/voice/status` - Voice service status
+- **GET** `/api/employees` - List all employees
+- **POST** `/api/employees` - Create new employee
+- **PUT** `/api/employees/<emp_id>` - Update employee
+- **POST** `/api/employees/<emp_id>/photo` - Update employee photo
+- **DELETE** `/api/employees/<emp_id>` - Delete employee
 
-### Pronunciation Cache (optional)
+### Voice & Visitor Tracking
 
-- **GET** `/api/pronunciation/cache?name=Full%20Name` - Get cached phonetic if present
-- **POST** `/api/pronunciation/cache` - Upsert manual correction
-  - Body: `{ "displayName": "Shubham Kamble", "phonetic": "Shubham Kaamble" }`
-- **POST** `/api/pronunciation/verify` - Mark cached entry verified
-  - Body: `{ "displayName": "Shubham Kamble" }`
+- **POST** `/api/voice/test-employee` - Test employee greeting
+- **POST** `/api/voice/test-visitor` - Test visitor greeting
+- **GET** `/api/visitor/stats` - Get visitor tracking statistics
+- **POST** `/api/visitor/reset/<visitor_id>` - Reset visitor cooldown
+- **POST** `/api/visitor/reset-all` - Reset all visitor cooldowns
+- **GET** `/api/voice/debug` - Debug voice and tracking status
 
-<!-- Analytics section removed: not used in current build -->
+---
 
 ## 🎤 Voice System Details
 
-### Primary: Edge‑TTS (en‑IN‑NeerjaNeural)
+### Primary: Edge TTS (en-IN-NeerjaNeural)
 
 - **Quality**: ⭐⭐⭐⭐⭐ Excellent (Natural & Expressive)
 - **Voice**: Indian English Female (Neerja)
 - **Latency**: ~1–2 seconds
 - **File Format**: MP3
+- **No API Key Required**: Free and local
 
-### Fallback: gTTS (Google Text‑to‑Speech)
+### Fallback: gTTS (Google Text-to-Speech)
 
 - **Quality**: ⭐⭐⭐⭐ Very Good
-- **Accent**: Indian English
+- **Accent**: Indian English (co.in)
 - **Latency**: ~1–2 seconds
 - **File Format**: MP3
+- **No API Key Required**: Free
 
-<!-- Removed other providers: Sarvam, XTTS; only Edge‑TTS and gTTS are used -->
+---
+
+## 🔄 How It Works
+
+### Face Recognition Pipeline
+
+1. **Frame Capture**: Camera captures frame at 30fps
+2. **Face Detection**: YOLO8n detects faces (every 5th frame for performance)
+3. **Face Preprocessing**: 
+   - Crop face region with padding
+   - Apply CLAHE for contrast enhancement
+   - Resize to 160x160 for FaceNet
+4. **Embedding Generation**: FaceNet creates 512-dimensional vector
+5. **Vector Search**: Query Pinecone with top_k=3
+6. **Recognition**: 
+   - Confidence threshold: 0.60
+   - Margin check: 0.08 between 1st and 2nd match
+   - Returns: (name, confidence, face_id)
+
+### Voice Greeting Pipeline
+
+**For Known Employees:**
+1. Face recognized → Extract first name
+2. Check visitor tracker (cooldown + session)
+3. Generate time-based greeting: "Good {time}, {first_name}!"
+4. Generate audio via Edge TTS (fallback to gTTS)
+5. Play audio asynchronously (non-blocking)
+6. Mark session as active
+
+**For Unknown Visitors:**
+1. Unknown face detected → Start 4-second timer
+2. Track detection continuously
+3. After 4 seconds → Check cooldown
+4. Generate welcome message with company services
+5. Generate audio and play
+6. Mark session as active
+
+### Session Management
+
+- **Active Session**: Person currently being detected
+- **Session Timeout**: 5 seconds without detection = session ends
+- **Cooldown**: 2 minutes between greetings for same person
+- **Unknown Delay**: 4 seconds confirmation before greeting unknown
+
+---
+
+## 🎛️ Configuration
+
+### Voice Settings
+
+```python
+# In voice_service.py
+UNKNOWN_CONFIRMATION_DELAY = 4  # seconds
+COOLDOWN_MINUTES = 2  # minutes
+SESSION_TIMEOUT = 5  # seconds
+```
+
+### Face Recognition Settings
+
+```python
+# In model3.py
+RECOGNITION_THRESHOLD = 0.60  # Minimum confidence
+MARGIN_THRESHOLD = 0.08  # Margin between 1st and 2nd match
+EMBEDDING_DIM = 512  # FaceNet embedding dimension
+```
+
+### Camera Settings
+
+```python
+# In app.py
+PROCESS_EVERY_N_FRAMES = 5  # Process every 5th frame
+EMOTION_CHECK_EVERY_N_FRAMES = 30  # Check emotion every 30 frames
+```
 
 ---
 
 ## 🧪 Testing
 
-### Run Tests
+### Test Voice Service
 
 ```bash
-# Test health endpoint
-curl http://localhost:5000/api/health
-
-# Test face detection
-python3 -c "from model3 import current_model; print(current_model.model_loaded)"
+python voice_service.py
 ```
 
-### Manual Testing
+### Test Visitor Tracker
 
-1. **New Employee Flow**:
-   - Add new face to `enrolled_faces/`
-   - Expected: Welcome message with company name
+```bash
+python visitor_tracker.py
+```
 
-2. **Greeting Sequence**:
-   - Appear multiple times (wait for audio to complete + 3 seconds)
-   - Expected: Different greeting each time based on appearance count
+### Test API Endpoints
 
-3. **Voice Fallback**:
-   - Temporarily force Edge‑TTS failure
-   - Expected: Falls back to gTTS
+```bash
+# Health check
+curl http://localhost:5000/api/health
+
+# Test employee greeting
+curl -X POST http://localhost:5000/api/voice/test-employee \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Sam"}'
+
+# Test visitor greeting
+curl -X POST http://localhost:5000/api/voice/test-visitor
+
+# Get visitor stats
+curl http://localhost:5000/api/visitor/stats
+
+# Debug voice system
+curl http://localhost:5000/api/voice/debug
+```
 
 ---
 
@@ -406,34 +489,33 @@ lsof -ti:5000 | xargs kill -9
 
 ### Issue: No Audio Playing
 
-**Solution 1**: Check browser audio permissions  
-**Solution 2**: Verify audio files in `outputs/voice/YYYY-MM-DD/`  
-**Solution 3**: Check console for JavaScript errors  
-**Solution 4**: Verify API keys are correctly set in `.env`
+1. Check browser audio permissions
+2. Verify audio files in `outputs/voice/`
+3. Check console for JavaScript errors
+4. Test TTS: `python voice_service.py`
 
 ### Issue: Face Not Recognized
 
-**Solution 1**: Ensure YOLO model is downloaded  
-**Solution 2**: Check Pinecone connection  
-**Solution 3**: Re-enroll face with better quality image  
-**Solution 4**: Reduce `stable_detection_required_time` if detection is too strict
+1. Ensure YOLO model is in `Models/Face_Models/Face_Detect_best.pt`
+2. Check Pinecone connection and API key
+3. Re-enroll face with better quality image
+4. Check recognition threshold in logs
 
-### Issue: Greetings Overlapping
+### Issue: Camera Not Working
 
-**Solution**: The system now tracks audio duration and waits 3 seconds after completion. Check logs for `audio_duration` and `completion_time`.
+1. Check camera permissions
+2. Verify camera is not used by another application
+3. Try different camera backends (V4L2, DSHOW, etc.)
+4. Check logs for camera initialization errors
 
-<!-- LLM quota troubleshooting removed: LLM not used in current build -->
----
-
-<!-- Performance section trimmed to keep docs minimal and current -->
 ---
 
 ## 🔐 Security
 
 - **API Keys**: Store in `.env` file (not committed to git)
 - **Face Data**: Encrypted in Pinecone vector database
-- **Employee Info**: Stored securely in SQLite database
-- **Audio Files**: Auto-cleaned after 24 hours (optional)
+- **Employee Info**: Stored in `enrolled_faces/metadata.json`
+- **Audio Files**: Stored locally in `outputs/voice/`
 
 ---
 
@@ -443,23 +525,45 @@ Key Python packages:
 
 ```txt
 flask==3.0.0
-opencv-python==4.8.1.78
+opencv-python==4.9.0.80
 torch==2.1.2
 torchvision==0.16.2
 facenet-pytorch==2.5.3
-ultralytics==8.0.196
-pinecone-client==5.0.1
-transformers==4.33.0
+ultralytics==8.1.0
+pinecone==5.3.1
 edge-tts==6.1.9
 gtts==2.5.0
-TTS==0.22.0
-pydub==0.25.1
 pygame==2.5.2
-python-dotenv==1.0.0
-deep-translator
+python-dotenv==1.0.1
 ```
 
 See `requirements.txt` for complete list.
+
+---
+
+## 🚀 Recent Updates (November 2025)
+
+### ✨ New Features
+
+- **Voice Greeting System**: Standalone TTS module with Edge TTS (primary) and gTTS (fallback)
+- **Visitor Tracker**: 2-minute cooldown with session management
+- **4-Second Unknown Delay**: Prevents greeting people just passing by
+- **Admin Photo Updates**: Automatic face re-enrollment on photo update
+- **Success Messages**: User-friendly feedback in admin interface
+
+### 🔧 Improvements
+
+- **Modular Design**: Voice system works independently
+- **Non-blocking Audio**: Threaded playback doesn't block face recognition
+- **Session Tracking**: Prevents greeting spam during continuous detection
+- **Smart Cooldown**: 2-minute cooldown with automatic session management
+
+### 🎯 Greeting Behavior
+
+- **Known Employees**: Immediate greeting (0 seconds)
+- **Unknown Visitors**: 4-second confirmation delay
+- **Cooldown**: 2 minutes between greetings for same person
+- **Session**: 5 seconds without detection = session ends
 
 ---
 
@@ -468,9 +572,9 @@ See `requirements.txt` for complete list.
 Contributions are welcome! Please:
 
 1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
 ---
@@ -483,13 +587,13 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## 🙏 Acknowledgments
 
-- **Edge‑TTS**: Primary voice synthesis
+- **Edge TTS**: Primary voice synthesis (free, no API key)
+- **gTTS**: Reliable fallback TTS
 - **YOLO**: Face detection model
 - **FaceNet**: Face recognition embeddings
-- **gTTS**: Reliable fallback TTS
 - **Pinecone**: Vector database
 - **Flask**: Web framework
-- **gTTS**: Reliable fallback TTS
+- **Ultralytics**: YOLO implementation
 
 ---
 
@@ -497,8 +601,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 For issues or questions:
 
-- **GitHub Issues**: Create an issue in the repository
-- **Email**: support@starkdigitalmedia.com
+- **GitHub Issues**: https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent/issues
+- **Repository**: https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent
 
 ---
 
@@ -506,35 +610,8 @@ For issues or questions:
 
 **Developed by**: Stark Digital Media Services Private Limited  
 **Version**: 3.0  
-**Last Updated**: October 2025
-
----
-
-## 🚀 What's New
-
-✨ **Edge‑TTS Primary + gTTS Fallback**  
-✨ **Audio Duration Tracking** - Prevents overlapping greetings  
-✨ **Simple Time‑Based Greeting** - “Hello {name}, Good {time}.”  
-✨ **Marathi/Phonetic Name Handling** for correct pronunciation  
-✨ **Stable Face Detection** and fairness‑aware selection  
+**Last Updated**: November 2025
 
 ---
 
 **🎤 Make your employees feel special with AI-powered personalized greetings! ✨**
-
----
-
-## 🔄 Recent Updates (Nov 2025)
-
-- Voice stack simplified: Primary Edge‑TTS (en‑IN‑NeerjaNeural), fallback gTTS only. Removed ElevenLabs/Azure/Sarvam/XTTS paths from runtime.
-- Greeting text simplified: “Hello {name}, Good {time}.”
-- Immediate known‑face greet (0s, 1 frame); Unknown waits 2s before announcement to avoid false unknowns.
-- Overlap protection: greetings wait until the previous audio finishes; unknown announcements are cancelled when any recognized face appears.
-- Name handling:
-  - Uses `services/pronunciation_mapper.py` with Marathi‑aware heuristics; added fixes for Kamble/Kambale → “Kaamble”, Yash remains “Yash”, Amrutkar → “Am‑rut‑kar”.
-  - Resolves name from `enrolled_faces/metadata.json` by face id if missing/Unknown.
-- Audio streaming: `/outputs/voice/<path>` now supports HTTP Range requests for smooth browser playback.
-- UI cleanup: Web UI shows only “Main Processing” and “Live Camera” tabs (Batch/Analytics/Database/Features removed).
-- Threshold tuning: greet threshold aligned to ≥0.50 confidence; recognition improved for borderline cases.
-
-If you add a new employee, update `enrolled_faces/metadata.json` and they’ll be greeted immediately on detection.

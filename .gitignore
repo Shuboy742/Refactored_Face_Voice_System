@@ -1,4 +1,4 @@
-# Python cache and compiled files
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -19,163 +19,90 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+MANIFEST
 
-# Virtual environments
-.venv/
+# Virtual Environment
 venv/
-ENV/
 env/
-.env
-.env.*
+ENV/
+env.bak/
+venv.bak/
 
-# IDE and editor files
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS generated files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
 
-# Logs and temporary files
-*.log
-*.tmp
-*.temp
-logs/
-app.pid
-app_log.txt
-install_log.txt
-setup_log.txt
-
-# Environment files (NEVER commit .env files with API keys)
+# Environment variables
 .env
-.env.*
-!.env.example
-env_file
+.env.local
+.env.*.local
 
-# API Keys and sensitive data (IMPORTANT - NEVER COMMIT)
-*API_KEY*
-*api_key*
-*.key
-
-# Database files (exclude generated databases)
+# Database files
 *.db
 *.sqlite
 *.sqlite3
 facial_recognition.db
+pronunciations.db
 
-# Runtime data files (exclude generated state)
-data/greeting_state.json
-data/fairness_tracking.json
-data/name_devanagari_cache.json
+# Logs
+*.log
+logs/
 
-# Keep data directory structure
-!data/
+# Face recognition data (sensitive)
+enrolled_faces/*.jpg
+enrolled_faces/*.jpeg
+enrolled_faces/*.png
+enrolled_faces/metadata.json.bak.*
+# Keep metadata.json structure but not actual data
+# enrolled_faces/metadata.json
 
-# Keep enrolled faces metadata
-!enrolled_faces/metadata.json
-
-# Upload and output directories (exclude generated files)
-uploads/
-outputs/voice/*.mp3
-outputs/voice/*.wav
-outputs/voice/2025-*/
-outputs/voice/test_*
-outputs/voice/greeting_*
-
-# Keep voice samples directory structure but exclude large files
-!outputs/voice/samples/
-outputs/voice/samples/*.mp3
-outputs/voice/samples/*.wav
-
-# Model files (too large for git - download separately)
+# Model files (large)
 Models/Face_Models/*.pt
-*.pth
-*.h5
-*.pkl
-*.joblib
+Models/Face_Models/*.pth
+Models/Face_Models/*.onnx
 
-# Voice output files (generated at runtime)
-voice/
-*.mp3
-*.wav
-*.ogg
+# Generated outputs
+outputs/voice/**/*.mp3
+outputs/voice/**/*.wav
+outputs/**/*.mp4
+outputs/**/*.avi
 
-# Keep reference voice samples
-!outputs/voice/samples/sulafat_voice.mp3
-!voice_samples/reference/*.wav
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
 
-# Exclude test/cache audio directories
-outputs/voice/pronunciation_tests/
-outputs/voice/pronunciation_indian/
-outputs/voice/corrected_pronunciation/
-outputs/voice/final_pronunciation/
-outputs/voice/voice_tests/
-outputs/voice/new_voice_test/
-outputs/voice/cache_*.mp3
-outputs/voice/speech_*.mp3
+# Voice samples
+voice_samples/**/*.wav
+voice_samples/**/*.mp3
 
-# Sarvam AI generated files
-outputs/voice/*_*.mp3
-outputs/voice/test_*.mp3
-outputs/voice/*.mp3
-outputs/voice/*.wav
+# Runtime data
+data/*.json
+data/*.db
+visitor_tracking.json
+*.json.bak.*
 
-# Keep outputs directory structure
-!outputs/
-!outputs/voice/
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.cache
 
-# Exclude temporary documentation files
-*_SUMMARY.txt
-*_STATUS.txt
-*_COMPLETE.txt
-*_FIX*.txt
-*_FIX*.md
-CLEANUP_*.txt
-README_STATUS.txt
-README_UPDATE_*.txt
-FINAL_STATUS.txt
-MD_FILES_ANALYSIS.txt
+# OS files
+Thumbs.db
+.DS_Store
+.directory
 
-# Cache directories
-.cache/
-.pytest_cache/
-
-# Jupyter Notebook
+# Jupyter Notebooks
 .ipynb_checkpoints
 
-# pyenv
-.python-version
-
-# pipenv
-Pipfile.lock
-
-# PEP 582
-__pypackages__/
-
-# Celery
-celerybeat-schedule
-celerybeat.pid
-
-# SageMath parsed files
-*.sage.py
-
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
 
 # mypy
 .mypy_cache/
@@ -184,3 +111,18 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Photos directory (may contain sensitive employee photos)
+Photos/*
+!Photos/.gitkeep
+
+# Stark logo (keep if needed, but can be regenerated)
+# stark_logo/*
+
+# Scripts output
+*.sh.log
+
+# Backup files
+*.bak
+*.backup
+*~

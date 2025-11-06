@@ -2343,71 +2343,17 @@
         // Camera functionality
         let cameraActive = false;
         let greetingPollInterval = null;
-        let lastGreetingTimestamp = null;
+        let lastGreetingTimestamp = null; // legacy
+        window.__lastGreetingKey = null;   // global de-dup for all pollers
         
-        // Function to poll and auto-play voice greetings
+        // Function to poll and auto-play voice greetings (disabled)
         function startGreetingPolling() {
             // Clear any existing interval
             if (greetingPollInterval) {
                 clearInterval(greetingPollInterval);
             }
             
-            console.log('🎤 Starting greeting polling...');
-            
-            // Poll every 2 seconds for new greetings
-            greetingPollInterval = setInterval(async () => {
-                try {
-                    const response = await fetch('/api/voice-greetings/latest');
-                    const data = await response.json();
-                    
-                    if (data.success && data.items && data.items.length > 0) {
-                        const latestGreeting = data.items[0];
-                        
-                        // Check if this is a new greeting (different timestamp)
-                        if (latestGreeting.timestamp !== lastGreetingTimestamp) {
-                            lastGreetingTimestamp = latestGreeting.timestamp;
-                            
-                            console.log(`🔊 New greeting detected for employee ${latestGreeting.employee_id}`);
-                            console.log(`   Audio URL: ${latestGreeting.audio_url}`);
-                            
-                            // Update AI agent for greeting
-                            updateAgentStatus('🎤 Greeting employee...', 'greeting');
-                            updateSpeechBubble(`Namaste! Welcome, ${latestGreeting.employee_name || 'Friend'}! 👋`);
-                            animateAgentGreeting();
-                            
-                            // Play the audio
-                            const audio = new Audio(latestGreeting.audio_url);
-                            audio.volume = 1.0; // Full volume
-                            
-                            audio.play()
-                                .then(() => {
-                                    console.log('✅ Playing Sulafat voice greeting!');
-                                    // Show notification
-                                    showMessage(`🎤 Greeting Employee ${latestGreeting.employee_id}`, 'success');
-                                    
-                                    // Reset agent status after greeting
-                                    setTimeout(() => {
-                                        updateAgentStatus('👁️ Looking for faces...', 'scanning');
-                                        updateSpeechBubble('Namaste! I\'m Anushka, your AI assistant. Let me recognize you... 👋');
-                                    }, 4000);
-                                })
-                                .catch(err => {
-                                    console.log('⚠️ Audio autoplay blocked:', err);
-                                    console.log('   User interaction may be needed for autoplay');
-                                    // Show manual play option
-                                    showMessage('🔊 Click anywhere to enable audio', 'info');
-                                    
-                                    // Reset agent status on error
-                                    setTimeout(() => {
-                                        updateAgentStatus('👁️ Looking for faces...', 'scanning');
-                                    }, 2000);
-                                });
-                        }
-                    }
-                } catch (error) {
-                    console.error('Error fetching greetings:', error);
-                }
-            }, 2000); // Poll every 2 seconds
+            console.log('🎤 Greeting polling disabled');
         }
         
         function stopGreetingPolling() {
@@ -2663,8 +2609,11 @@
                                 if (!res.ok) return;
                                 const data = await res.json();
                                 if (data && data.items && data.items.length) {
-                                    // process items sequentially
+                                    // process items sequentially with global de-dup
                                     for (const item of data.items) {
+                                        const key = item.filename || item.timestamp || item.url;
+                                        if (key && key === window.__lastGreetingKey) continue;
+                                        window.__lastGreetingKey = key;
                                         await handleGreetingItem(item);
                                     }
                                 }
@@ -3131,10 +3080,48 @@
         // add employee UI removed per requirements
 
         async function adminUpdate(id) {
-            const input = [...document.querySelectorAll('.adm-name')].find(x => x.dataset.id===id);
-            if (!input) return;
-            await fetch(`/api/employees/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: input.value })});
-            loadEmployees();
+            try {
+                const input = [...document.querySelectorAll('.adm-name')].find(x => x.dataset.id===id);
+                const photoInput = [...document.querySelectorAll('.adm-photo')].find(x => x.dataset.id===id);
+                if (!input) return;
+                
+                // Update name
+                const nameResponse = await fetch(`/api/employees/${id}`, { 
+                    method:'PUT', 
+                    headers:{'Content-Type':'application/json'}, 
+                    body: JSON.stringify({ name: input.value })
+                });
+                
+                // Update photo if a new file is selected
+                if (photoInput && photoInput.files && photoInput.files.length > 0) {
+                    const formData = new FormData();
+                    formData.append('photo', photoInput.files[0]);
+                    
+                    const photoResponse = await fetch(`/api/employees/${id}/photo`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const photoData = await photoResponse.json();
+                    if (photoData.success) {
+                        showMessage('✅ Employee image updated successfully!', 'success');
+                        // Clear the file input
+                        photoInput.value = '';
+                    } else {
+                        showMessage('❌ Failed to update image: ' + (photoData.error || 'Unknown error'), 'error');
+                    }
+                } else {
+                    // Only name was updated
+                    const nameData = await nameResponse.json();
+                    if (nameData.success) {
+                        showMessage('✅ Employee name updated successfully!', 'success');
+                    }
+                }
+                
+                loadEmployees();
+            } catch (error) {
+                showMessage('❌ Error updating employee: ' + error.message, 'error');
+            }
         }
 
         // replace photo flow removed

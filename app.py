@@ -24,6 +24,9 @@ load_dotenv()
 
 # Import the enhanced FaceNet face recognition model (YOLO8n + FaceNet - Better performance)
 from model3 import FaceRecognitionModel
+from voice_service import VoiceService
+from visitor_tracker import VisitorTracker
+import time as _voice_time
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -33,6 +36,9 @@ app = Flask(__name__)
 CORS(app)
 
 # Configuration
+# Voice system master switch (disabled per user request)
+VOICE_ENABLED = False
+
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max file size
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['OUTPUT_FOLDER'] = 'outputs'
@@ -46,10 +52,13 @@ for folder in [app.config['UPLOAD_FOLDER'], app.config['OUTPUT_FOLDER'], app.con
 current_recognized_face_id = None
 
 # Multi-Voice Assistant and Greeting Service imports with fallback support
+# DISABLED: These services are no longer used
 try:
-    from services.multi_voice_orchestrator import get_multi_voice_orchestrator, VoiceProvider
-    from services.fairness_tracker import get_fairness_tracker
+    # from services.multi_voice_orchestrator import get_multi_voice_orchestrator, VoiceProvider
+    # from services.fairness_tracker import get_fairness_tracker
+    raise ImportError("Services disabled")
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+    TESTING_MODE = os.getenv('TESTING_MODE', '0') in ('1', 'true', 'True')
     SARVAM_API_KEY = os.getenv('SARVAM_API_KEY')  # Sarvam AI - Indian TTS
     ELEVEN_API_KEY = os.getenv('ELEVEN_API_KEY')
     VOICE_ID = os.getenv('VOICE_ID', 'MmQVkVZnQ0dUbfWzcW6f')  # ElevenLabs - Zara voice
@@ -71,11 +80,8 @@ try:
             # Disable unique/LLM greetings per requirement (simple time-based only)
             self.message_orchestrator = None
             # Greeting manager for appearance tracking
-            try:
-                from services.greeting_manager import get_greeting_manager
-                self.greeting_manager = get_greeting_manager()
-            except Exception:
-                self.greeting_manager = None
+            # DISABLED: Service no longer used
+            self.greeting_manager = None
             
         def greet_employee(self, employee_id: str, employee_name: str = None, 
                           detected_emotion: str = "neutral", play_audio: bool = True, 
@@ -133,21 +139,8 @@ try:
                 )
 
                 # Marathi name substitution for correct pronunciation
-                try:
-                    from services.marathi_name_translator import get_marathi_translator
-                    from services.pronunciation_mapper import get_tts_pronunciation
-                    tts_name = (employee_name or "there")
-                    if employee_name:
-                        devanagari_name, method, conf = get_marathi_translator().translate_to_devanagari(employee_name)
-                        if devanagari_name != employee_name and conf > 0.5:
-                            tts_name = devanagari_name
-                        else:
-                            tts_name = get_tts_pronunciation(employee_name)
-                    # Replace first occurrence of the display name with TTS-friendly name
-                    if employee_name and greeting_text:
-                        greeting_text = greeting_text.replace(employee_name, tts_name, 1)
-                except Exception:
-                    pass
+                # DISABLED: Services no longer used
+                pass
                 
                 # Generate greeting using the multi-voice orchestrator
                 audio_path = self.orchestrator.generate_greeting(
@@ -156,7 +149,7 @@ try:
                     employee_name=employee_name or "Employee",
                     emotion=detected_emotion,
                     play_audio=play_audio,
-                    use_cache=False
+                    use_cache=True
                 )
                 
                 if audio_path:
@@ -194,23 +187,12 @@ try:
                 return None
                 
         def _generate_greeting_text(self, employee_name: str, emotion: str, appearance_count: int = 0, is_first_time: bool = False) -> str:
-            """Generate: Hello {name}, Good {time}. Name in phonetic English for clarity."""
+            """Generate: Hello {first_name}, Good {time}. Keep it simple and fast."""
             try:
-                from services.pronunciation_mapper import get_tts_pronunciation
-                # Try dynamic cache/LLM if enabled, else fallback to mapper/heuristics
-                tts_name = employee_name or "there"
-                try:
-                    if employee_name:
-                        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
-                        dyn = get_dynamic_pronunciation_manager()
-                        generated = dyn.get_or_generate(employee_name)
-                        if generated:
-                            tts_name = generated
-                        else:
-                            tts_name = get_tts_pronunciation(employee_name)
-                except Exception as _e:
-                    # Safe fallback
-                    tts_name = get_tts_pronunciation(employee_name) if employee_name else "there"
+                # DISABLED: Pronunciation services no longer used
+                # Use only first name for friendlier greeting
+                base_name = (employee_name or "there").strip().split()[0]
+                tts_name = base_name
                 from datetime import datetime
                 hour = datetime.now().hour
                 if 5 <= hour < 12:
@@ -226,7 +208,9 @@ try:
                 return greeting
             except Exception as e:
                 logger.warning(f"⚠️ Greeting generation error: {e}, using fallback text")
-                return f"Hello {employee_name or 'there'}, welcome."
+                # Fallback stays simple
+                base_name = (employee_name or 'there').split()[0]
+                return f"Hello {base_name}, welcome."
                 
         def _get_audio_duration(self, audio_path: str) -> float:
             """Get audio duration in seconds"""
@@ -244,6 +228,13 @@ try:
             return self.orchestrator.get_service_status()
     
     greeting_orchestrator = GreetingOrchestratorAdapter(multi_voice_orchestrator)
+    if not VOICE_ENABLED:
+        greeting_orchestrator = None
+        try:
+            fairness_tracker = None
+        except NameError:
+            pass
+        logger.info("🔇 Voice features disabled by request")
     logger.info("✅ Multi-Voice Greeting Orchestrator initialized (with fallback support)")
     logger.info("   🎤 Priority 1: Edge-TTS (en-IN-NeerjaNeural)")
     logger.info("   🎤 Priority 2: gTTS (fallback)")
@@ -258,8 +249,8 @@ try:
         logger.info(f"     {status} {service}")
     
     # Initialize fairness tracker
-    fairness_tracker = get_fairness_tracker()
-    logger.info("✅ Employee Fairness Tracker initialized")
+    # DISABLED: Service no longer used
+    fairness_tracker = None
     
 except Exception as e:
     greeting_orchestrator = None
@@ -360,6 +351,131 @@ current_model_type = "enhanced"  # Only enhanced model supported
 def get_current_model():
     """Get the current active model (always enhanced DINOv3 model)"""
     return face_model
+
+# Voice and visitor tracking initialization (independent of existing orchestrator)
+voice_service = VoiceService(output_dir="outputs/voice")
+visitor_tracker = VisitorTracker(cooldown_minutes=2, session_timeout_seconds=5, db_file="visitor_tracking.json")
+
+# Session housekeeping for greetings
+last_detection_time: dict = {}
+SESSION_TIMEOUT = 5  # seconds
+
+# Track unknown face detection for 4-second confirmation
+unknown_face_first_seen: dict = {}  # {detection_id: first_detection_time}
+UNKNOWN_CONFIRMATION_DELAY = 4  # seconds - wait before greeting unknown
+
+def _cleanup_stale_sessions():
+    """End sessions when faces are no longer detected for SESSION_TIMEOUT seconds."""
+    while True:
+        try:
+            _voice_time.sleep(2)
+            now = _voice_time.time()
+            stale = [vid for vid, ts in list(last_detection_time.items()) if now - ts > SESSION_TIMEOUT]
+            for vid in stale:
+                visitor_tracker.end_session(vid)
+                del last_detection_time[vid]
+            
+            # Cleanup old unknown face tracking (remove if not seen for 10 seconds)
+            stale_unknown = [
+                key for key, first_time in list(unknown_face_first_seen.items())
+                if now - first_time > 10
+            ]
+            for key in stale_unknown:
+                del unknown_face_first_seen[key]
+                logger.debug(f"Cleaned up stale unknown face tracking")
+        except Exception as e:
+            logger.debug(f"Session cleanup error: {e}")
+
+# Start cleanup thread (daemon)
+try:
+    threading.Thread(target=_cleanup_stale_sessions, daemon=True).start()
+except Exception:
+    pass
+
+def trigger_voice_greeting_known(name: str):
+    """
+    Greet known employee immediately (no delay)
+    
+    Args:
+        name: Employee's name
+    """
+    try:
+        # If another orchestrator is active and enabled, avoid duplicate greetings
+        if 'greeting_orchestrator' in globals() and greeting_orchestrator:
+            return
+
+        visitor_id = name
+        # Stamp last detection time for session tracking
+        last_detection_time[visitor_id] = _voice_time.time()
+        # Only greet if allowed (not active session and outside cooldown)
+        if not visitor_tracker.should_greet(visitor_id):
+            return
+
+        # Greet immediately
+        first_name = name.split()[0]
+        logger.info(f"🎤 Greeting employee: {first_name}")
+        voice_service.greet_employee(first_name, async_mode=True)
+
+        # Start session
+        visitor_tracker.start_session(visitor_id)
+        
+        # Reset unknown tracking when known face is detected
+        reset_unknown_tracking()
+    except Exception as e:
+        logger.error(f"Voice greeting error: {e}")
+
+def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor"):
+    """
+    Greet unknown visitor after 4-second confirmation delay
+    Only greets if red bounding box stays visible for 4 seconds
+    
+    Args:
+        detection_id: Unique ID for this unknown detection session
+    """
+    try:
+        now = _voice_time.time()
+        
+        # Track first time we saw this unknown face
+        if detection_id not in unknown_face_first_seen:
+            unknown_face_first_seen[detection_id] = now
+            logger.debug(f"👁️ Unknown face detected - starting 4s confirmation timer")
+            return  # Don't greet yet, just start tracking
+        
+        # Check how long we've been seeing this unknown face
+        first_seen_time = unknown_face_first_seen[detection_id]
+        duration = now - first_seen_time
+        
+        if duration < UNKNOWN_CONFIRMATION_DELAY:
+            # Not enough time yet - keep waiting
+            remaining = UNKNOWN_CONFIRMATION_DELAY - duration
+            logger.debug(f"⏱️ Unknown face confirmation: {remaining:.1f}s remaining")
+            return
+        
+        # 4 seconds passed - check if we should greet
+        visitor_id = "unknown_visitor"
+        last_detection_time[visitor_id] = now
+        
+        if not visitor_tracker.should_greet(visitor_id):
+            # Already greeted or in cooldown - reset tracking
+            if detection_id in unknown_face_first_seen:
+                del unknown_face_first_seen[detection_id]
+            return
+        
+        # Greet the unknown visitor
+        logger.info(f"🎤 Greeting unknown visitor (confirmed after 4s)")
+        voice_service.greet_visitor(async_mode=True)
+        
+        # Start session and cleanup tracking
+        visitor_tracker.start_session(visitor_id)
+        if detection_id in unknown_face_first_seen:
+            del unknown_face_first_seen[detection_id]
+    except Exception as e:
+        logger.error(f"Unknown greeting error: {e}")
+
+def reset_unknown_tracking():
+    """Reset unknown face tracking when no unknown faces detected"""
+    unknown_face_first_seen.clear()
+    logger.debug("🔄 Reset unknown face tracking")
 
 # Allowed file extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'bmp', 'mp4', 'avi', 'mov', 'wmv'}
@@ -679,13 +795,8 @@ def process_media():
         if os.path.exists(input_path):
             os.remove(input_path)
 
-        # If any recognized face IDs are available, proactively synthesize greeting for the first
-        try:
-            if synthesize_greeting_for_user and additional_info.get('recognized_names'):
-                # We only have names here; Pinecone IDs are used elsewhere (camera). Skip here.
-                pass
-        except Exception:
-            pass
+        # DISABLED: synthesize_greeting_for_user service no longer used
+        pass
 
         return jsonify({
             'success': True,
@@ -1115,6 +1226,13 @@ def stop_camera():
         if camera_cap:
             camera_cap.release()
             camera_cap = None
+        # End all active greeting sessions and clear session timestamps
+        try:
+            visitor_tracker.end_all_sessions()
+            last_detection_time.clear()
+            reset_unknown_tracking()
+        except Exception as _e:
+            logger.debug(f"Session cleanup on stop failed: {_e}")
         
         logger.info("✅ Camera stopped successfully")
         
@@ -1128,80 +1246,9 @@ def stop_camera():
 
 # Voice-related API endpoints removed (stub endpoints provided for frontend compatibility)
 
-@app.route('/api/voice-greetings/latest', methods=['GET'])
-def get_latest_voice_greetings():
-    """Get latest voice greetings for playback in browser"""
-    if not greeting_orchestrator:
-        return jsonify({'success': True, 'items': [], 'voice_disabled': True})
-    
-    try:
-        # Do not return any audio until a face has been recognized this session
-        try:
-            if not current_recognized_face_id:
-                return jsonify({'success': True, 'items': []})
-        except NameError:
-            return jsonify({'success': True, 'items': []})
+# Voice greeting endpoint removed per request
 
-        # Get latest greetings from today
-        today = datetime.now().strftime('%Y-%m-%d')
-        voice_dir = Path(f'outputs/voice/{today}')
-        
-        if not voice_dir.exists():
-            return jsonify({'success': True, 'items': []})
-        
-        # Get latest greeting file from today (both .mp3 and .wav)
-        greeting_files = []
-        for audio_file in sorted(voice_dir.glob('*.*'), key=lambda x: x.stat().st_mtime, reverse=True):
-            # Skip cache files and only include actual greeting files
-            if audio_file.name.startswith('cache_') or audio_file.name.startswith('test_'):
-                continue
-                
-            # Limit to only the latest greeting
-            if len(greeting_files) >= 1:
-                break
-            
-            # Get employee ID from filename (format: {emp_id}_{timestamp}.{ext})
-            try:
-                emp_id = audio_file.stem.split('_')[0]
-                timestamp = audio_file.stat().st_mtime
-                # If we have a current recognized face, filter to that employee
-                try:
-                    if current_recognized_face_id and str(emp_id) != str(current_recognized_face_id):
-                        continue
-                except NameError:
-                    pass
-                
-                greeting_files.append({
-                    'audio_url': f'/outputs/voice/{today}/{audio_file.name}',
-                    'employee_id': emp_id,
-                    'employee_name': f'Employee {emp_id}',  # Add employee name for frontend
-                    'timestamp': datetime.fromtimestamp(timestamp).isoformat(),
-                    'filename': audio_file.name
-                })
-            except Exception as e:
-                logger.debug(f"Error parsing greeting file {audio_file.name}: {e}")
-                continue
-        
-        # Return only the single latest item to avoid merged/stacked playback
-        return jsonify({
-            'success': True,
-            'items': greeting_files[:1],
-            'voice_enabled': True
-        })
-        
-    except Exception as e:
-        logger.error(f"Error getting latest greetings: {e}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-@app.route('/api/live-camera/voice/status', methods=['GET'])
-def live_camera_voice_status_stub():
-    """Stub endpoint - voice features disabled"""
-    return jsonify({
-        'success': True,
-        'active_conversations': {},
-        'total_active': 0,
-        'voice_disabled': True
-    })
+# Voice status endpoint removed per request
 
 # =============== Admin: Employee CRUD (metadata.json) ==================
 from threading import Lock
@@ -1358,10 +1405,8 @@ def api_pronunciation_get():
         name = request.args.get('name', '').strip()
         if not name:
             return jsonify({'success': False, 'error': 'name is required'}), 400
-        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
-        dyn = get_dynamic_pronunciation_manager()
-        val = dyn.get_from_cache_only(name) or ''
-        return jsonify({'success': True, 'name': name, 'phonetic': val})
+        # DISABLED: Service no longer used
+        return jsonify({'success': False, 'error': 'Pronunciation service disabled'}), 503
     except Exception as e:
         logger.error(f"Pronunciation GET error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1374,10 +1419,8 @@ def api_pronunciation_set():
         phon = (data.get('phonetic') or '').strip()
         if not name or not phon:
             return jsonify({'success': False, 'error': 'displayName and phonetic are required'}), 400
-        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
-        dyn = get_dynamic_pronunciation_manager()
-        dyn.correct(name, phon)
-        return jsonify({'success': True, 'name': name, 'phonetic': phon})
+        # DISABLED: Service no longer used
+        return jsonify({'success': False, 'error': 'Pronunciation service disabled'}), 503
     except Exception as e:
         logger.error(f"Pronunciation SET error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1389,10 +1432,8 @@ def api_pronunciation_verify():
         name = (data.get('displayName') or '').strip()
         if not name:
             return jsonify({'success': False, 'error': 'displayName is required'}), 400
-        from services.dynamic_pronunciation_manager import get_dynamic_pronunciation_manager
-        dyn = get_dynamic_pronunciation_manager()
-        dyn.mark_verified(name)
-        return jsonify({'success': True, 'name': name})
+        # DISABLED: Service no longer used
+        return jsonify({'success': False, 'error': 'Pronunciation service disabled'}), 503
     except Exception as e:
         logger.error(f"Pronunciation VERIFY error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1672,6 +1713,18 @@ def camera_stream():
                                             'confidence': confidence,
                                             'emotion': 'neutral'  # Will be updated below
                                         })
+
+                                    # Voice greeting integration (non-blocking)
+                                    try:
+                                        if name != "Unknown" and matched_face_id and confidence >= 0.5:
+                                            # ✅ KNOWN EMPLOYEE - Greet immediately
+                                            trigger_voice_greeting_known(name)
+                                        else:
+                                            # ❓ UNKNOWN FACE - Wait 4 seconds before greeting
+                                            detection_id = f"unknown_{matched_face_id}" if matched_face_id else "unknown_visitor"
+                                            trigger_voice_greeting_unknown(detection_id)
+                                    except Exception as _e:
+                                        logger.debug(f"Voice greeting skipped: {_e}")
                                     
                                     # Get emotion (less frequently for performance)
                                     emotion = 'neutral'
@@ -1809,12 +1862,14 @@ def camera_stream():
                                         # Enforce per-person cooldown: 10 minutes
                                         try:
                                             if greeting_orchestrator.greeting_manager:
+                                                # Disable per-person cooldown for testing
+                                                cooldown_secs = 0
                                                 if not greeting_orchestrator.greeting_manager.should_greet(
                                                     person_to_greet['face_id'],
                                                     person_to_greet['name'],
-                                                    cooldown_seconds=600
+                                                    cooldown_seconds=cooldown_secs
                                                 ):
-                                                    logger.info(f"⏰ 10-minute cooldown active for {person_to_greet['name']}, skipping greet")
+                                                    logger.info(f"⏰ Cooldown active for {person_to_greet['name']} ({cooldown_secs}s), skipping greet")
                                                     continue
                                         except Exception as _cool_e:
                                             logger.debug(f"Cooldown check skipped: {_cool_e}")
@@ -1825,12 +1880,14 @@ def camera_stream():
                                         selection_type = "FAIRNESS-BASED" if fairness_tracker else "CONFIDENCE-BASED"
                                         logger.info(f"🎯 Greeting {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f})")
                                         
-                                        greeting_result = greeting_orchestrator.greet_employee(
-                                            employee_id=person_to_greet['face_id'],
-                                            employee_name=person_to_greet['name'],
-                                            detected_emotion='energetic',
-                                            play_audio=False  # Browser plays it
-                                        )
+                                        greeting_result = None
+                                        if VOICE_ENABLED and greeting_orchestrator:
+                                            greeting_result = greeting_orchestrator.greet_employee(
+                                                employee_id=person_to_greet['face_id'],
+                                                employee_name=person_to_greet['name'],
+                                                detected_emotion='energetic',
+                                                play_audio=False  # Browser plays it
+                                            )
                                         
                                         if greeting_result:
                                             logger.info(f"🎤 Greeted {selection_type}: {person_to_greet['name']} (confidence: {person_to_greet['confidence']:.2f}): {greeting_result['greeting_type']}")
@@ -1889,21 +1946,15 @@ def camera_stream():
                                     # Start/advance unknown grace timer
                                     if unknown_state_since is None:
                                         unknown_state_since = current_time
-                                    if ((current_time - unknown_state_since) >= 2.0 and
+                                    if ((current_time - unknown_state_since) >= 120.0 and
                                         current_time >= last_greet_completion_time):
                                         unknown_text = (
                                             "Welcome to Stark Digital's AI Studio! We are here to offer our AI services: "
                                             " Staff Augmentation,  Dedicated Teams,  Software Development,  AI Development, "
                                             " Website Development,  Frontend Development,  Full‑Stack Development, QA Testing and Automation."
                                         )
-                                        current_recognized_face_id = 'unknown'
-                                        audio_path = multi_voice_orchestrator.generate_greeting(
-                                            text=unknown_text,
-                                            employee_id='unknown',
-                                            employee_name='Visitor',
-                                            emotion='energetic',
-                                            play_audio=False
-                                        )
+                                        # DISABLED: multi_voice_orchestrator no longer used
+                                        audio_path = None
                                         if audio_path:
                                             audio_duration = greeting_orchestrator._get_audio_duration(audio_path)
                                             last_greet_completion_time = current_time + audio_duration + per_person_cooldown_after_audio
@@ -1916,6 +1967,8 @@ def camera_stream():
                             
                             last_faces = current_faces
                         else:
+                            # No faces detected - reset unknown tracking
+                            reset_unknown_tracking()
                             # Gradually fade out old detections
                             if frame_count % (process_every_n_frames * 5) == 0:
                                 last_faces = []
@@ -2846,59 +2899,7 @@ def uploaded_file(filename):
     """Serve uploaded files"""
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
-@app.route('/outputs/voice/<path:filepath>')
-def serve_voice_file(filepath):
-    """Serve voice greeting audio files"""
-    try:
-        from flask import Response, request
-        import os
-        voice_dir = Path('outputs/voice')
-        file_path = voice_dir / filepath
-        if not file_path.exists():
-            return jsonify({'error': 'File not found'}), 404
-        
-        # Support HTTP Range requests for smooth audio playback
-        full_path = str(file_path)
-        file_size = os.path.getsize(full_path)
-        range_header = request.headers.get('Range', None)
-        if range_header:
-            try:
-                byte_start = 0
-                byte_end = file_size - 1
-                match = range_header.replace('bytes=', '').split('-')
-                if match[0]:
-                    byte_start = int(match[0])
-                if len(match) > 1 and match[1]:
-                    byte_end = int(match[1])
-                byte_start = max(0, byte_start)
-                byte_end = min(file_size - 1, byte_end)
-                content_length = byte_end - byte_start + 1
-
-                def generate():
-                    with open(full_path, 'rb') as f:
-                        f.seek(byte_start)
-                        remaining = content_length
-                        while remaining:
-                            chunk_size = min(1024 * 64, remaining)
-                            data = f.read(chunk_size)
-                            if not data:
-                                break
-                            remaining -= len(data)
-                            yield data
-
-                rv = Response(generate(), 206, mimetype='audio/mpeg', direct_passthrough=True)
-                rv.headers.add('Content-Range', f'bytes {byte_start}-{byte_end}/{file_size}')
-                rv.headers.add('Accept-Ranges', 'bytes')
-                rv.headers.add('Content-Length', str(content_length))
-                return rv
-            except Exception as _e:
-                logger.debug(f"Range parse error, falling back to full file: {_e}")
-
-        # Fallback: send entire file
-        return send_from_directory(voice_dir, filepath, mimetype='audio/mpeg')
-    except Exception as e:
-        logger.error(f"Error serving voice file: {e}")
-        return jsonify({'error': str(e)}), 500
+# Voice file serving endpoint removed per request
 
 @app.route('/outputs/<filename>')
 def output_file(filename):
@@ -3321,100 +3322,13 @@ def get_registration_form_data():
     })
 
     """Generate or fetch cached voice greeting for a user and return URL"""
-    global synthesize_greeting_for_user
-    if synthesize_greeting_for_user is None:
-        # Attempt lazy import on-demand and log any import error
-        try:
-            from services.voice_agent import synthesize_greeting_for_user as _sgfu
-            synthesize_greeting_for_user = _sgfu
-        except Exception as e:
-            logger.error(f"voice-greeting import error: {e}")
-            return jsonify({'error': 'tts_unavailable'}), 503
-
-    try:
-        body = request.get_json(force=True, silent=True) or {}
-        user_id = body.get('userId') or body.get('faceId')
-        provider = (body.get('ttsProvider') or '').lower() or None
-
-        if not user_id:
-            return jsonify({'error': 'userId_required'}), 400
-
-        path = synthesize_greeting_for_user(user_id, provider)
-
-        # Build public URL under /outputs/voice/YYYY-MM-DD/...
-        # Find subpath after outputs/voice
-        try:
-            idx = path.parts.index('voice')
-            subpath = '/'.join(path.parts[idx+1:])
-        except ValueError:
-            # Fallback to relative to outputs/voice
-            subpath = path.name
-
-        # Occasion inference from filename
-        occasion = 'default'
-        filename = path.stem  # e.g., 123-birthday-hf
-        parts = filename.split('-')
-        if len(parts) >= 3:
-            occasion = parts[1]
-
-        return jsonify({
-            'url': f"/outputs/voice/{subpath}",
-            'occasion': occasion
-        })
-    except FileNotFoundError:
-        return jsonify({'error': 'user_not_found'}), 404
-    except NotImplementedError:
-        return jsonify({'error': 'tts_unavailable'}), 503
-    except Exception as e:
-        logger.error(f"voice-greeting error: {e}")
-        return jsonify({'error': 'tts_unavailable'}), 503
-
-    """Generate welcome message for newly detected face and return URL"""
-    global synthesize_welcome_message
-    if synthesize_welcome_message is None:
-        # Attempt lazy import on-demand
-        try:
-            from services.voice_agent import synthesize_welcome_message as _swm
-            synthesize_welcome_message = _swm
-        except Exception as e:
-            logger.error(f"voice-welcome import error: {e}")
-            return jsonify({'error': 'tts_unavailable'}), 503
-
-    try:
-        body = request.get_json(force=True, silent=True) or {}
-        user_id = body.get('userId') or body.get('faceId')
-        is_first_time = body.get('isFirstTime', True)
-
-        if not user_id:
-            return jsonify({'error': 'userId_required'}), 400
-
-        path = synthesize_welcome_message(user_id, is_first_time_today=is_first_time)
-
-        # Build public URL under /outputs/voice/YYYY-MM-DD/...
-        try:
-            idx = path.parts.index('voice')
-            subpath = '/'.join(path.parts[idx+1:])
-        except ValueError:
-            subpath = path.name
-
-        return jsonify({
-            'success': True,
-            'url': f"/outputs/voice/{subpath}",
-            'message_type': 'welcome'
-        })
-    except FileNotFoundError:
-        return jsonify({'error': 'user_not_found'}), 404
-    except NotImplementedError:
-        return jsonify({'error': 'tts_unavailable'}), 503
-    except Exception as e:
-        logger.error(f"voice-welcome error: {e}")
-        return jsonify({'error': 'tts_unavailable'}), 503
+    # DISABLED: Service no longer used
+    return jsonify({'error': 'Service disabled'}), 503
 
 # ==================================================================================
 # NEW: TWO-WAY CONVERSATION ENDPOINTS
 # ==================================================================================
-
-    """Start a two-way conversation with dialogue manager"""
+# DISABLED: Conversation endpoints no longer used
     if not dialogue_manager:
         return jsonify({'error': 'dialogue_manager_not_available'}), 503
     
@@ -3644,26 +3558,14 @@ def serve_stark_logo(filename):
 # ============================================================================
 
 # Advanced Pronunciation System for dynamic pronunciation correction
-try:
-    from services.advanced_pronunciation_system import get_advanced_pronunciation_system
-    pronunciation_system = get_advanced_pronunciation_system()
-    PRONUNCIATION_AVAILABLE = True
-    logger.info("✅ Advanced Pronunciation System available")
-except ImportError as e:
-    pronunciation_system = None
-    PRONUNCIATION_AVAILABLE = False
-    logger.warning(f"⚠️ Advanced Pronunciation System not available: {e}")
+# DISABLED: Services no longer used
+pronunciation_system = None
+PRONUNCIATION_AVAILABLE = False
 
 # Marathi Devanagari Translator for perfect name pronunciation
-try:
-    from services.marathi_name_translator import get_marathi_translator
-    marathi_translator = get_marathi_translator()
-    MARATHI_TRANSLATOR_AVAILABLE = True
-    logger.info("✅ Marathi Devanagari Translator available")
-except ImportError as e:
-    marathi_translator = None
-    MARATHI_TRANSLATOR_AVAILABLE = False
-    logger.warning(f"⚠️ Marathi Translator not available: {e}")
+# DISABLED: Services no longer used
+marathi_translator = None
+MARATHI_TRANSLATOR_AVAILABLE = False
 
 @app.route('/api/marathi/translate', methods=['POST'])
 def translate_to_marathi():
@@ -4092,6 +3994,64 @@ def test_pronunciation():
     except Exception as e:
         logger.error(f"Error testing pronunciation: {e}")
         return jsonify({'error': str(e)}), 500
+
+# Optional: Voice test and visitor tracking endpoints
+@app.route('/api/voice/test-employee', methods=['POST'])
+def test_employee_greeting():
+    """Test employee greeting"""
+    try:
+        data = request.get_json(silent=True) or {}
+        name = data.get('name', 'Sam')
+        voice_service.greet_employee(name, async_mode=False)
+        return jsonify({"status": "success", "message": f"Greeted {name}"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/voice/test-visitor', methods=['POST'])
+def test_visitor_greeting():
+    """Test visitor greeting"""
+    try:
+        voice_service.greet_visitor(async_mode=False)
+        return jsonify({"status": "success", "message": "Greeted visitor"})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.get('/api/visitor/stats')
+def get_visitor_stats():
+    """Get visitor tracking statistics"""
+    return jsonify(visitor_tracker.get_stats())
+
+@app.post('/api/visitor/reset/<visitor_id>')
+def reset_visitor_cooldown(visitor_id):
+    """Reset cooldown for specific visitor"""
+    success = visitor_tracker.reset_visitor(visitor_id)
+    return jsonify({
+        "status": "success" if success else "not_found",
+        "visitor_id": visitor_id
+    })
+
+@app.post('/api/visitor/reset-all')
+def reset_all_visitors():
+    """Reset all visitor cooldowns"""
+    visitor_tracker.reset_all()
+    return jsonify({"status": "success", "message": "All visitors reset"})
+
+@app.get('/api/voice/debug')
+def voice_debug():
+    """Debug voice and tracking status"""
+    try:
+        return jsonify({
+            "unknown_faces_tracking": len(unknown_face_first_seen),
+            "active_sessions": len(last_detection_time),
+            "visitor_stats": visitor_tracker.get_stats(),
+            "unknown_timers": {
+                k: f"{_voice_time.time() - v:.1f}s ago" 
+                for k, v in unknown_face_first_seen.items()
+            },
+            "unknown_confirmation_delay": UNKNOWN_CONFIRMATION_DELAY
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 # Voice commands and conversation stats endpoints removed
 

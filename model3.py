@@ -33,16 +33,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Import emotion detection service (after logger is configured)
-try:
-    from services.emotion_detection_sentiment import emotion_detector
-    logger.info("Using sentiment-based emotion detection")
-except ImportError:
-    try:
-        from services.emotion_detection import emotion_detector
-        logger.info("Using standard emotion detection")
-    except ImportError:
-        emotion_detector = None
-        logger.warning("Emotion detection not available")
+# DISABLED: Services no longer used
+emotion_detector = None
+logger.warning("Emotion detection not available (service disabled)")
 
 class FaceRecognitionModel:
     """Face Recognition Model using FaceNet and Pinecone for vector storage"""
@@ -109,7 +102,7 @@ class FaceRecognitionModel:
             ).eval().to(self.device)
             
             # Face detection model (YOLO8n).pt
-            yolo_model_path = r"/home/stark/Desktop/Sarvam_Greeting_agent/Models/Face_Models/Face_Detect_best.pt"
+            yolo_model_path = r"/home/stark/Desktop/Simple_Greet_VoiceAgent/Models/Face_Models/Face_Detect_best.pt"
             if not os.path.exists(yolo_model_path):
                 raise FileNotFoundError(f"YOLO model not found at: {yolo_model_path}")
             

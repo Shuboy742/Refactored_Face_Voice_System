@@ -2,45 +2,145 @@
   "001": {
     "name": "Shubham Kamble",
     "first_seen_date": "2025-11-03",
-    "last_greeted": "2025-11-05T15:02:02.535974",
+    "last_greeted": "2025-11-06T12:04:29.157175",
     "greetings_today": [
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good morning.",
-        "timestamp": "2025-11-05T11:44:19.878972"
+        "text": "Good morning Shubham.",
+        "timestamp": "2025-11-06T10:18:26.822470"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good morning.",
-        "timestamp": "2025-11-05T11:54:00.269097"
+        "text": "Good morning Shubham.",
+        "timestamp": "2025-11-06T10:35:51.658566"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good morning.",
-        "timestamp": "2025-11-05T11:54:06.091744"
+        "text": "Good morning Shubham.",
+        "timestamp": "2025-11-06T11:06:44.792026"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-05T14:50:12.490797"
+        "text": "Good morning Shubham.",
+        "timestamp": "2025-11-06T11:06:52.731215"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-05T14:54:44.987580"
+        "text": "Good morning Shubham.",
+        "timestamp": "2025-11-06T11:07:02.058720"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-05T15:01:53.283548"
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:10:35.818484"
       },
       {
         "type": "time_simple",
-        "text": "Hello Shubham Kaamble, Good afternoon.",
-        "timestamp": "2025-11-05T15:02:02.535974"
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:11:32.323819"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:11:38.716287"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:11:57.412406"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:12:03.743244"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:12:16.379278"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:15:24.668763"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:15:32.526997"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:19:00.674233"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:21:37.144735"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:31:23.380155"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:36:28.586404"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:39:50.848918"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:45:15.099352"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:55:39.843296"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good morning.",
+        "timestamp": "2025-11-06T11:55:56.889941"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:00:35.311076"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:00:40.851058"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:03:53.497443"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:04:02.137954"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:04:22.735969"
+      },
+      {
+        "type": "time_simple",
+        "text": "Hello Shubham, Good afternoon.",
+        "timestamp": "2025-11-06T12:04:29.157175"
       }
     ],
-    "total_greetings": 60,
+    "total_greetings": 88,
     "greeting_types_used": [
       "time_simple"
     ],
@@ -49,25 +149,20 @@
   "002": {
     "name": "Yash Amrutkar",
     "first_seen_date": "2025-11-04",
-    "last_greeted": "2025-11-04T17:02:48.482872",
+    "last_greeted": "2025-11-06T11:49:01.219399",
     "greetings_today": [
       {
         "type": "time_simple",
-        "text": "Hello Yush Am-rut-kar, Good afternoon.",
-        "timestamp": "2025-11-04T16:52:10.553577"
+        "text": "Hello Yash, Good morning.",
+        "timestamp": "2025-11-06T11:22:19.379671"
       },
       {
         "type": "time_simple",
-        "text": "Hello Yush Am-rut-kar, Good afternoon.",
-        "timestamp": "2025-11-04T16:52:21.501450"
-      },
-      {
-        "type": "time_simple",
-        "text": "Hello Yash Am-rut-kar, Good evening.",
-        "timestamp": "2025-11-04T17:02:48.482872"
+        "text": "Hello Yash, Good morning.",
+        "timestamp": "2025-11-06T11:49:01.219399"
       }
     ],
-    "total_greetings": 3,
+    "total_greetings": 5,
     "greeting_types_used": [
       "time_simple"
     ],
