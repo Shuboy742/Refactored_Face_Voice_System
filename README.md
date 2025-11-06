@@ -608,7 +608,7 @@ For issues or questions:
 
 ## 🎉 Credits
 
-**Developed by**: Stark Digital Media Services Private Limited  
+**Developed by**: Shubham Kamble - Stark Digital Media Services Private Limited  
 **Version**: 3.0  
 **Last Updated**: November 2025
 
