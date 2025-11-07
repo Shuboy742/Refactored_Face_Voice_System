@@ -83,6 +83,7 @@ voice_samples/**/*.mp3
 data/*.json
 data/*.db
 visitor_tracking.json
+visitor_tracking_timeslot.json
 *.json.bak.*
 
 # Temporary files

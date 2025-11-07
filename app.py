@@ -26,6 +26,7 @@ load_dotenv()
 from model3 import FaceRecognitionModel
 from voice_service import VoiceService
 from visitor_tracker import VisitorTracker
+from smart_camera_and_unknown_tracker import handle_unknown_face, init_smart_features
 import time as _voice_time
 
 # Configure logging
@@ -354,15 +355,18 @@ def get_current_model():
 
 # Voice and visitor tracking initialization (independent of existing orchestrator)
 voice_service = VoiceService(output_dir="outputs/voice")
-visitor_tracker = VisitorTracker(cooldown_minutes=2, session_timeout_seconds=5, db_file="visitor_tracking.json")
+visitor_tracker = VisitorTracker(session_timeout_seconds=5)
 
 # Session housekeeping for greetings
-last_detection_time: dict = {}
+last_detection_time: dict[str, float] = {}
 SESSION_TIMEOUT = 5  # seconds
 
 # Track unknown face detection for 4-second confirmation
-unknown_face_first_seen: dict = {}  # {detection_id: first_detection_time}
+unknown_face_first_seen: dict[str, float] = {}  # {detection_id: first_detection_time}
 UNKNOWN_CONFIRMATION_DELAY = 4  # seconds - wait before greeting unknown
+
+# Smart camera selection at startup
+SMART_CAMERA_INDEX = init_smart_features()
 
 def _cleanup_stale_sessions():
     """End sessions when faces are no longer detected for SESSION_TIMEOUT seconds."""
@@ -392,85 +396,66 @@ try:
 except Exception:
     pass
 
-def trigger_voice_greeting_known(name: str):
-    """
-    Greet known employee immediately (no delay)
-    
-    Args:
-        name: Employee's name
-    """
+def trigger_voice_greeting_known(name: str, visitor_id: str | None = None):
+    """Greet a known employee once per time slot per day."""
     try:
-        # If another orchestrator is active and enabled, avoid duplicate greetings
-        if 'greeting_orchestrator' in globals() and greeting_orchestrator:
+        person_id = visitor_id or name
+
+        last_detection_time[person_id] = _voice_time.time()
+        if not visitor_tracker.should_greet(person_id):
             return
 
-        visitor_id = name
-        # Stamp last detection time for session tracking
-        last_detection_time[visitor_id] = _voice_time.time()
-        # Only greet if allowed (not active session and outside cooldown)
-        if not visitor_tracker.should_greet(visitor_id):
-            return
-
-        # Greet immediately
         first_name = name.split()[0]
-        logger.info(f"🎤 Greeting employee: {first_name}")
+        current_slot = visitor_tracker.get_current_time_slot()
+        logger.info("🎤 Greeting employee: %s | Time slot: %s", first_name, current_slot)
         voice_service.greet_employee(first_name, async_mode=True)
-
-        # Start session
-        visitor_tracker.start_session(visitor_id)
         
-        # Reset unknown tracking when known face is detected
+        visitor_tracker.start_session(person_id)
         reset_unknown_tracking()
-    except Exception as e:
-        logger.error(f"Voice greeting error: {e}")
+    except Exception as e:  # noqa: BLE001
+        logger.error("Voice greeting error: %s", e)
 
-def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor"):
-    """
-    Greet unknown visitor after 4-second confirmation delay
-    Only greets if red bounding box stays visible for 4 seconds
-    
-    Args:
-        detection_id: Unique ID for this unknown detection session
-    """
+def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor") -> bool:
+    """Greet an unknown visitor once per time slot after a short confirmation."""
     try:
         now = _voice_time.time()
-        
-        # Track first time we saw this unknown face
+
         if detection_id not in unknown_face_first_seen:
             unknown_face_first_seen[detection_id] = now
-            logger.debug(f"👁️ Unknown face detected - starting 4s confirmation timer")
-            return  # Don't greet yet, just start tracking
-        
-        # Check how long we've been seeing this unknown face
+            logger.debug("👁️ Unknown face detected - starting 4s confirmation timer")
+            return False
+
         first_seen_time = unknown_face_first_seen[detection_id]
         duration = now - first_seen_time
-        
+
         if duration < UNKNOWN_CONFIRMATION_DELAY:
-            # Not enough time yet - keep waiting
             remaining = UNKNOWN_CONFIRMATION_DELAY - duration
-            logger.debug(f"⏱️ Unknown face confirmation: {remaining:.1f}s remaining")
-            return
-        
-        # 4 seconds passed - check if we should greet
+            logger.debug("⏱️ Unknown face confirmation: %.1fs remaining", remaining)
+            return False
+
         visitor_id = "unknown_visitor"
         last_detection_time[visitor_id] = now
-        
+
         if not visitor_tracker.should_greet(visitor_id):
-            # Already greeted or in cooldown - reset tracking
             if detection_id in unknown_face_first_seen:
                 del unknown_face_first_seen[detection_id]
-            return
-        
-        # Greet the unknown visitor
-        logger.info(f"🎤 Greeting unknown visitor (confirmed after 4s)")
+            return False
+
+        current_slot = visitor_tracker.get_current_time_slot()
+        logger.info(
+            "🎤 Greeting unknown visitor (confirmed after %.1fs) | Time slot: %s",
+            duration,
+            current_slot,
+        )
         voice_service.greet_visitor(async_mode=True)
-        
-        # Start session and cleanup tracking
+
         visitor_tracker.start_session(visitor_id)
         if detection_id in unknown_face_first_seen:
             del unknown_face_first_seen[detection_id]
-    except Exception as e:
-        logger.error(f"Unknown greeting error: {e}")
+        return True
+    except Exception as e:  # noqa: BLE001
+        logger.error("Unknown greeting error: %s", e)
+        return False
 
 def reset_unknown_tracking():
     """Reset unknown face tracking when no unknown faces detected"""
@@ -1158,27 +1143,36 @@ def start_camera():
         
         # Test camera access first with platform-appropriate backends
         import platform
+
         system = platform.system()
         logger.info(f"System detected: {system}")
-        
+
         if system == 'Windows':
             backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, cv2.CAP_ANY]
         elif system == 'Linux':
-            backends = [cv2.CAP_V4L2, cv2.CAP_ANY]  # V4L2 for Linux
+            backends = [cv2.CAP_V4L2, cv2.CAP_ANY]
         elif system == 'Darwin':  # macOS
             backends = [cv2.CAP_AVFOUNDATION, cv2.CAP_ANY]
         else:
             backends = [cv2.CAP_ANY]
-        
+
         test_cap = None
         camera_opened = False
-        
+
         for backend in backends:
             try:
-                logger.info(f"Trying backend: {backend}")
-                test_cap = cv2.VideoCapture(0, backend)
+                logger.info(
+                    "Trying backend %s for camera index %s",
+                    backend,
+                    SMART_CAMERA_INDEX,
+                )
+                test_cap = cv2.VideoCapture(SMART_CAMERA_INDEX, backend)
                 if test_cap.isOpened():
-                    logger.info(f"✅ Camera accessible with backend: {backend}")
+                    logger.info(
+                        "✅ Camera accessible with backend %s (index %s)",
+                        backend,
+                        SMART_CAMERA_INDEX,
+                    )
                     camera_opened = True
                     test_cap.release()
                     break
@@ -1188,7 +1182,7 @@ def start_camera():
                 if test_cap:
                     test_cap.release()
                 continue
-        
+    
         if not camera_opened:
             error_msg = 'Cannot access camera. Please check:\n'
             error_msg += '1. Camera is connected and powered on\n'
@@ -1203,7 +1197,7 @@ def start_camera():
         # Reset last recognized person so browser won't play stale audio
         current_recognized_face_id = None
         camera_active = True
-        logger.info("✅ Camera started successfully")
+        logger.info(f"✅ Camera started successfully using index {SMART_CAMERA_INDEX}")
         
         return jsonify({
             'success': True,
@@ -1224,8 +1218,8 @@ def stop_camera():
     try:
         camera_active = False
         if camera_cap:
-            camera_cap.release()
-            camera_cap = None
+                camera_cap.release()
+                camera_cap = None
         # End all active greeting sessions and clear session timestamps
         try:
             visitor_tracker.end_all_sessions()
@@ -1555,9 +1549,13 @@ def camera_stream():
         camera_opened = False
         for backend in backends:
             try:
-                camera_cap = cv2.VideoCapture(0, backend)
+                camera_cap = cv2.VideoCapture(SMART_CAMERA_INDEX, backend)
                 if camera_cap.isOpened():
-                    logger.info(f"✅ Camera opened with backend: {backend}")
+                    logger.info(
+                        "✅ Camera opened with backend %s (index %s)",
+                        backend,
+                        SMART_CAMERA_INDEX,
+                    )
                     camera_opened = True
                     break
                 camera_cap.release()
@@ -1610,7 +1608,7 @@ def camera_stream():
                 # Clear buffer to prevent lag (grab latest frame)
                 buffer_size = int(camera_cap.get(cv2.CAP_PROP_BUFFERSIZE) or 1)
                 for _ in range(buffer_size):
-                    camera_cap.grab()
+                        camera_cap.grab()
                 
                 success, frame = camera_cap.retrieve()
                 if not success:
@@ -1718,11 +1716,23 @@ def camera_stream():
                                     try:
                                         if name != "Unknown" and matched_face_id and confidence >= 0.5:
                                             # ✅ KNOWN EMPLOYEE - Greet immediately
-                                            trigger_voice_greeting_known(name)
+                                            trigger_voice_greeting_known(name, matched_face_id)
                                         else:
-                                            # ❓ UNKNOWN FACE - Wait 4 seconds before greeting
-                                            detection_id = f"unknown_{matched_face_id}" if matched_face_id else "unknown_visitor"
-                                            trigger_voice_greeting_unknown(detection_id)
+                                            # ❓ UNKNOWN FACE - Daily tracking + time-slot logic
+                                            detection_id = (
+                                                f"unknown_{matched_face_id}"
+                                                if matched_face_id
+                                                else "unknown_visitor"
+                                            )
+
+                                            if embedding is not None:
+                                                handle_unknown_face(
+                                                    embedding,
+                                                    trigger_voice_greeting_unknown,
+                                                    detection_id=detection_id,
+                                                )
+                                            else:
+                                                trigger_voice_greeting_unknown(detection_id)
                                     except Exception as _e:
                                         logger.debug(f"Voice greeting skipped: {_e}")
                                     
@@ -1990,40 +2000,48 @@ def camera_stream():
                     x1, y1, x2, y2 = face_info['bbox']
                     name = face_info['name']
                     confidence = face_info['confidence']
-                    emotion = face_info.get('emotion', 'neutral')  # ⭐ NEW: Get emotion
-                    emotion_conf = face_info.get('emotion_confidence', 0.0)  # ⭐ NEW: Get emotion confidence
-                    
+                    emotion = face_info.get('emotion', 'neutral')
+                    emotion_conf = face_info.get('emotion_confidence', 0.0)
+
                     # Draw bounding box and label
                     color = (0, 255, 0) if name != "Unknown" else (0, 0, 255)
                     thickness = 3
                     cv2.rectangle(frame, (x1, y1), (x2, y2), color, thickness)
-                    
-                    # ⭐ NEW: Create label with emotion
+
+                    # Create label with emotion
                     if name != "Unknown":
-                        # Map emotion to emoji
                         emotion_emojis = {
-                            'happy': '😊', 'sad': '😔', 'angry': '😠', 
-                            'neutral': '😐', 'surprise': '😮', 
+                            'happy': '😊', 'sad': '😔', 'angry': '😠',
+                            'neutral': '😐', 'surprise': '😮',
                             'fear': '😨', 'disgust': '😖'
                         }
                         emoji = emotion_emojis.get(emotion, '😐')
                         label = f"{name} {emoji} {emotion.capitalize()} ({confidence:.2f})"
                     else:
                         label = "Unknown Face"
-                    
-                    # Calculate text size and background
+
                     font = cv2.FONT_HERSHEY_SIMPLEX
-                    font_scale = 0.6  # Slightly smaller to fit emotion
+                    font_scale = 0.6
                     font_thickness = 2
                     label_size = cv2.getTextSize(label, font, font_scale, font_thickness)[0]
-                    
-                    # Draw background rectangle for text
-                    cv2.rectangle(frame, (x1, y1 - label_size[1] - 15), 
-                                (x1 + label_size[0] + 10, y1), color, -1)
-                    
-                    # Draw text
-                    cv2.putText(frame, label, (x1 + 5, y1 - 5), 
-                              font, font_scale, (255, 255, 255), font_thickness)
+
+                    cv2.rectangle(
+                        frame,
+                        (x1, y1 - label_size[1] - 15),
+                        (x1 + label_size[0] + 10, y1),
+                        color,
+                        -1,
+                    )
+
+                    cv2.putText(
+                        frame,
+                        label,
+                        (x1 + 5, y1 - 5),
+                        font,
+                        font_scale,
+                        (255, 255, 255),
+                        font_thickness,
+                    )
 
                 # Add status overlay with performance info
                 status_text = f"LIVE - Frame {frame_count} (Process: 1/{process_every_n_frames})"
@@ -2052,8 +2070,8 @@ def camera_stream():
         
         finally:
             if camera_cap:
-                camera_cap.release()
-                camera_cap = None
+                    camera_cap.release()
+                    camera_cap = None
             logger.info("Camera stream ended")
     
     return Response(generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
@@ -4016,23 +4034,41 @@ def test_visitor_greeting():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.get('/api/visitor/info/<visitor_id>')
+def get_visitor_info(visitor_id):
+    """Get detailed greeting information for a visitor."""
+    info = visitor_tracker.get_visitor_info(visitor_id)
+    return jsonify(info)
+
+
 @app.get('/api/visitor/stats')
 def get_visitor_stats():
-    """Get visitor tracking statistics"""
+    """Get aggregated visitor tracking statistics."""
     return jsonify(visitor_tracker.get_stats())
 
+
+@app.get('/api/visitor/current-slot')
+def get_current_time_slot():
+    """Return the current time slot and date."""
+    return jsonify({
+        "time_slot": visitor_tracker.get_current_time_slot(),
+        "date": visitor_tracker.get_current_date(),
+    })
+
+
 @app.post('/api/visitor/reset/<visitor_id>')
-def reset_visitor_cooldown(visitor_id):
-    """Reset cooldown for specific visitor"""
+def reset_visitor_history(visitor_id):
+    """Reset greeting history for a specific visitor."""
     success = visitor_tracker.reset_visitor(visitor_id)
     return jsonify({
         "status": "success" if success else "not_found",
         "visitor_id": visitor_id
     })
 
+
 @app.post('/api/visitor/reset-all')
 def reset_all_visitors():
-    """Reset all visitor cooldowns"""
+    """Reset greeting history for all visitors."""
     visitor_tracker.reset_all()
     return jsonify({"status": "success", "message": "All visitors reset"})
 
@@ -4108,7 +4144,7 @@ if __name__ == '__main__':
     print("="*80)
     print("🎉 READY TO PROCESS! Upload images/videos and experience the BEST face recognition!")
     print("="*80)
-    print("✅ Voice cache cleanup: Configured (runs daily at 2:00 AM via cron)")
+    print("✅ Voice cache cleanup: configure cron if desired (see README)")
     print("="*80)
     
     # Run the Flask app

@@ -172,6 +172,37 @@ Create a `.env` file in the project root:
 PINECONE_API_KEY=your_pinecone_api_key_here
 ```
 
+### 5.1 Select the camera you want to use
+
+If you have more than one webcam (e.g. built-in + USB), run the probe script below **from the project root** (with your virtualenv activated) to see which indices are available:
+
+```bash
+python3 - <<'PY'
+import cv2
+for idx in range(6):
+    cap = cv2.VideoCapture(idx)
+    status = "available" if cap.isOpened() else "not available"
+    print(f"Camera {idx}: {status}")
+    if cap.isOpened():
+        cap.release()
+PY
+```
+
+Pick the index that corresponds to the camera you want. Add it to your `.env` (or export it before running) using `CAMERA_INDEX_OVERRIDE`. Example:
+
+```env
+CAMERA_INDEX_OVERRIDE=2  # use /dev/video2 on Linux (adjust for your system)
+```
+
+On Windows you can set it in PowerShell before launching:
+
+```powershell
+$env:CAMERA_INDEX_OVERRIDE = "2"
+python app.py
+```
+
+If you move the camera to another USB port or swap devices, rerun the probe, update the index, and restart the app. The helper will automatically fall back to the built‑in camera if the override isn’t available.
+
 ### 6. Initialize Pinecone Index
 
 The system will automatically create the index on first run, or you can create it manually:
@@ -296,11 +327,26 @@ EdgeTTS_Face_VoiceAgent/
 │   └── pronunciations.db          # Pronunciation cache
 │
 ├── scripts/                        # Utility scripts
-│   ├── cleanup_voice_cache.py    # Clean old voice files
-│   └── setup_auto_cleanup.sh     # Auto-cleanup setup
+│   └── midnight_reset.py        # Daily reset + voice cache maintenance helper
 │
 └── README.md                       # This file
 ```
+
+### Automate voice cache cleanup at midnight
+
+To routinely clear generated voice files, add a cron job (Linux example) that runs shortly after midnight. Edit your crontab:
+
+```bash
+crontab -e
+```
+
+Add:
+
+```
+5 0 * * * cd /home/stark/Desktop/Simple_Greet_VoiceAgent && /usr/bin/env python3 scripts/midnight_reset.py --voice-only --max-age-days 1 >> logs/midnight_cleanup.log 2>&1
+```
+
+That removes voice files older than one day and logs the outcome. Adjust the retention (`--max-age-days`) or schedule as needed. On Windows, use Task Scheduler to run `python scripts/midnight_reset.py --voice-only --max-age-days 1` daily.
 
 ---
 
