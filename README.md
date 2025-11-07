@@ -1,672 +1,1149 @@
-# 🎤 EdgeTTS Face Voice Agent
+# 🤖 AI-Powered Face Recognition & Voice Greeting System
 
-## Intelligent Face Recognition & Voice Greeting System
+**Stark Digital Media Services Private Limited - Developed by Shubham Kamble**
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-An advanced AI-powered face recognition and voice greeting system featuring real-time detection, intelligent visitor tracking, and automated greetings for employees and visitors.
+An intelligent face recognition system with personalized voice greetings, time-slot based greeting management, and unknown visitor detection.
 
 ---
 
-## ✨ Key Features
+## 📋 **Table of Contents**
 
-### 🎯 Face Recognition System
-- **YOLO8n** for fast, accurate face detection
-- **FaceNet (InceptionResnetV1)** for 512-dimensional face embeddings
-- **Pinecone Vector Database** for scalable similarity search
-- Real-time camera stream processing (MJPEG)
-- 95%+ recognition accuracy
-- Robust detection at multiple angles
-
-### 🎤 Voice Greeting System
-- **Primary**: Edge TTS (en-IN-NeerjaNeural) - Natural Indian English voice
-- **Fallback**: gTTS (Google Text-to-Speech) - Indian English accent
-- **Time-based greetings** for employees: "Good morning, Sam!"
-- **Energetic welcome message** for unknown visitors
-- Non-blocking audio playback (threaded)
-- Automatic fallback if primary TTS fails
-
-### 👥 Smart Visitor Tracking
-- **2-minute cooldown** between greetings for same person
-- **Session management** - prevents spam during continuous detection
-- **4-second confirmation delay** for unknown faces (avoids greeting passers-by)
-- **Immediate greeting** for known employees
-- Thread-safe implementation with JSON persistence
-
-### 🛠️ Admin Controls
-- View, edit, and delete registered employees
-- Upload/update employee photos
-- Automatic face re-enrollment on photo update
-- Real-time face recognition status
+- [Overview](#overview)
+- [Features](#features)
+- [System Architecture](#system-architecture)
+- [Installation](#installation)
+- [Camera Configuration](#camera-configuration)
+- [Usage](#usage)
+- [File Structure](#file-structure)
+- [API Documentation](#api-documentation)
+- [Midnight Cleanup System](#midnight-cleanup-system)
+- [Troubleshooting](#troubleshooting)
+- [Development](#development)
 
 ---
 
-## 🏗️ System Architecture
+## 🎯 **Overview**
+
+This system combines state-of-the-art face recognition with intelligent voice greetings to create a welcoming, personalized experience for employees and visitors. It uses YOLO8n for fast face detection, FaceNet for embeddings, Pinecone for vector search, and Edge TTS for natural voice synthesis.
+
+**Key Capabilities:**
+
+- Real-time face detection and recognition
+- Time-slot based greeting system (morning, afternoon, evening, night)
+- Unique unknown visitor tracking with embeddings
+- 4-second confirmation delay for unknown faces
+- Automatic daily session reset at midnight
+- Smart cooldown management to prevent greeting spam
+
+---
+
+## ✨ **Features**
+
+### **1. Face Recognition**
+
+- ✅ **YOLO8n Detection** - Fast, accurate face detection
+- ✅ **FaceNet Embeddings** - 512-dimensional face vectors
+- ✅ **Pinecone Vector Search** - Scalable similarity matching
+- ✅ **Real-time Processing** - Optimized for live video streams
+- ✅ **Confidence Scoring** - Tunable thresholds for accuracy
+
+### **2. Voice Greeting System**
+
+- ✅ **Edge TTS Primary** - High-quality Indian English voice (en-IN-NeerjaNeural)
+- ✅ **gTTS Fallback** - Automatic fallback if Edge TTS fails
+- ✅ **Time-Based Greetings** - Good morning/afternoon/evening/night
+- ✅ **Non-Blocking Audio** - Background playback doesn't freeze video
+- ✅ **Energetic Welcome Messages** - Engaging company service announcements
+
+### **3. Smart Greeting Management**
+
+#### **For Known Employees:**
+
+- One greeting per time slot per day
+- Example: "Good morning, Sam!" at 9 AM
+  - Returns at 10 AM → No greeting (same morning slot)
+  - Returns at 12:30 PM → "Good afternoon, Sam!" (new slot)
+  - Returns at 1 PM → No greeting (already greeted in afternoon)
+
+#### **For Unknown Visitors:**
+
+- 4-second confirmation delay (prevents greeting people passing by)
+- Embedding-based identity tracking (each unique unknown tracked separately)
+- One greeting per unique unknown per time slot
+- Example: Unknown Person A appears → Welcome message ✅
+  - Same unknown returns in same time slot → No greeting
+  - Different unknown appears → Welcome message ✅
+
+### **4. Time Slots**
+
+| Slot                | Hours              | Greeting                  |
+| ------------------- | ------------------ | ------------------------- |
+| **Morning**   | 6:00 AM - 12:00 PM | "Good morning, [Name]!"   |
+| **Afternoon** | 12:00 PM - 4:00 PM | "Good afternoon, [Name]!" |
+| **Evening**   | 4:00 PM - 8:00 PM  | "Good evening, [Name]!"   |
+| **Night**     | 8:00 PM - 12:00 AM | "Hello, [Name]!"          |
+
+### **5. Daily Reset System**
+
+- Automatic midnight cleanup (12:00 AM)
+- Resets all employee greeting sessions
+- Clears unknown face records
+- Deletes voice cache files older than 3 days
+- Creates backups before deletion
+
+### **6. Camera Management**
+
+- ✅ **Auto-detection** - Tries multiple camera indices
+- ✅ **USB 2.0/3.0 Support** - Works with both (optimized for USB 3.0)
+- ✅ **Hot-swapping** - Switch cameras without app restart
+- ✅ **Environment Variable Config** - Easy camera selection via `.env`
+
+---
+
+## 🏗️ **System Architecture**
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                  Web Interface (HTML/JS)                    │
-│                   http://localhost:5000                     │
-└───────────────────────┬─────────────────────────────────────┘
-                        │
-┌───────────────────────▼─────────────────────────────────────┐
-│                  Flask Backend (app.py)                     │
-│  • Camera streaming (MJPEG)                                  │
-│  • Face recognition API                                      │
-│  • Voice greeting orchestration                              │
-│  • Admin controls                                            │
-└─────┬─────────┬──────────┬─────────────┬───────────────────┘
-      │         │          │             │
-┌─────▼──┐ ┌───▼────┐ ┌───▼──────┐ ┌───▼──────────────────┐
-│ YOLO8n │ │FaceNet │ │ Pinecone │ │ Voice Service         │
-│Detector│ │Embedder│ │ Database  │ │ (Edge TTS + gTTS)     │
-└────────┘ └────────┘ └──────────┘ └────────────────────────┘
-      │         │          │             │
-      └─────────┴──────────┴─────────────┘
-                        │
-            ┌───────────▼──────────────┐
-            │   Visitor Tracker        │
-            │  • Session Management     │
-            │  • Cooldown Tracking     │
-            │  • Unknown Face Delay    │
-            └──────────────────────────┘
+│                     Camera Input (USB)                       │
+│                   (Index 0 or 2, auto-detect)               │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│              YOLO8n Face Detection                          │
+│          (Fast Mode, 320x240 downscaling)                   │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│              FaceNet Embedding Generation                    │
+│                 (512-D vectors)                             │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────────────┐
+│           Pinecone Vector Search & Recognition              │
+│         (Similarity threshold + margin checks)              │
+└─────────────────────┬───────────────────────────────────────┘
+                      │
+          ┌───────────┴───────────┐
+          │                       │
+          ▼                       ▼
+  ┌──────────────┐        ┌──────────────┐
+  │Known Employee│        │Unknown Visitor│
+  └──────┬───────┘        └──────┬────────┘
+         │                       │
+         ▼                       ▼
+  ┌──────────────┐        ┌──────────────┐
+  │VisitorTracker│        │UnknownTracker│
+  │(Time-slot)   │        │(Embedding)   │
+  └──────┬───────┘        └──────┬────────┘
+         │                       │
+         │              ┌────────┘
+         │              │ (4s confirmation)
+         │              │
+         ▼              ▼
+  ┌─────────────────────────────────┐
+  │      Voice Service (TTS)        │
+  │   Edge TTS → gTTS fallback      │
+  └─────────────────────────────────┘
 ```
+
+**Tech Stack:**
+
+- **Backend:** Flask + Flask-CORS
+- **Face Detection:** Ultralytics YOLOv8n (custom trained)
+- **Face Recognition:** FaceNet (facenet-pytorch, InceptionResnetV1)
+- **Vector Database:** Pinecone
+- **Computer Vision:** OpenCV, PyTorch
+- **Voice Synthesis:** Edge TTS (primary), gTTS (fallback), Pygame (playback)
+- **Frontend:** HTML/CSS/JavaScript (single-page app)
 
 ---
 
-## 🔄 Complete Workflow
+## 📦 **Installation**
 
-### Face Detection & Recognition Flow
+### **Prerequisites**
 
-1. **Camera Capture** → Frame captured from webcam
-2. **Face Detection** → YOLO8n detects faces in frame
-3. **Face Extraction** → Crop and preprocess face region
-4. **Embedding Generation** → FaceNet creates 512-D vector
-5. **Vector Search** → Query Pinecone for similar faces
-6. **Recognition** → Match found → Employee identified
-7. **Voice Greeting** → Generate and play appropriate greeting
+- Python 3.8+
+- USB camera (laptop built-in or external)
+- Ubuntu 24.04 / Linux (tested on ThinkPad T430s)
+- 4GB+ RAM recommended
+- USB 3.0 port recommended for external cameras
 
-### Voice Greeting Logic
-
-**Known Employees:**
-```
-Frame 1: Employee detected → ✅ GREET IMMEDIATELY
-         "Good morning, Sam!"
-Frame 2-1000: Still in frame → Silent (session active)
-```
-
-**Unknown Visitors:**
-```
-Frame 1: Unknown detected → ⏱️ Start 4s timer
-Frame 2-120: Still unknown → Countdown (3.9s, 3.8s...)
-Frame 121 (4s passed): Still unknown → ✅ GREET
-         "Welcome to Stark Digital's AI Studio!..."
-Frame 122-1000: Still unknown → Silent (session active)
-```
-
-**Cooldown System:**
-- **2-minute cooldown** between greetings for same person
-- **Session timeout**: 5 seconds without detection = session ends
-- **Unknown confirmation**: 4 seconds before greeting unknown faces
-
----
-
-## 📋 Prerequisites
-
-- **Python**: 3.11 or higher
-- **OS**: Linux (Ubuntu 20.04+), Windows, or macOS
-- **RAM**: 8GB minimum, 16GB recommended
-- **GPU**: Optional but recommended (CUDA-compatible)
-- **Camera**: Webcam for real-time face detection
-- **Storage**: 5GB free space
-
-### API Keys Required
-
-1. **Pinecone API Key** - For face embeddings database
-   - Sign up: https://www.pinecone.io/
-   - Create index: dimension=512, metric=cosine
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone the Repository
+### **1. Clone Repository**
 
 ```bash
-git clone https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent.git
-cd EdgeTTS_Face_VoiceAgent
+cd ~/Desktop
+git clone <your-repo-url>
+cd Simple_Greet_VoiceAgent
 ```
 
-### 2. Create Virtual Environment
+### **2. Create Virtual Environment**
 
 ```bash
 python3 -m venv venv
-source venv/bin/activate  # On Linux/Mac
-# venv\Scripts\activate   # On Windows
+source venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### **3. Install Dependencies**
 
 ```bash
-pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Download YOLO Model
+**Key Dependencies:**
 
-Download the YOLO face detection model and place it in `Models/Face_Models/`:
+```txt
+flask>=2.3.0
+flask-cors>=4.0.0
+opencv-python>=4.8.0
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
+facenet-pytorch>=2.5.2
+pinecone-client>=2.2.0
+edge-tts>=6.1.9
+gtts>=2.5.0
+pygame>=2.5.0
+numpy>=1.24.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+psutil>=5.9.0
+```
+
+### **4. Setup Environment Variables**
 
 ```bash
-mkdir -p Models/Face_Models
-# Download Face_Detect_best.pt and place in Models/Face_Models/
+cp .env.example .env
+nano .env
 ```
 
-### 5. Configure Environment
-
-Create a `.env` file in the project root:
-
-```env
-# Face Recognition (Pinecone) - REQUIRED
-PINECONE_API_KEY=your_pinecone_api_key_here
-```
-
-### 5.1 Select the camera you want to use
-
-If you have more than one webcam (e.g. built-in + USB), run the probe script below **from the project root** (with your virtualenv activated) to see which indices are available:
+**Configure `.env`:**
 
 ```bash
-python3 - <<'PY'
-import cv2
-for idx in range(6):
-    cap = cv2.VideoCapture(idx)
-    status = "available" if cap.isOpened() else "not available"
-    print(f"Camera {idx}: {status}")
-    if cap.isOpened():
-        cap.release()
-PY
+# Pinecone Configuration
+PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_ENVIRONMENT=us-east-1-aws
+PINECONE_INDEX_NAME=face-embeddings
+
+# Camera Configuration
+CAMERA_INDEX_OVERRIDE=2  # Set to 0 for laptop camera, 2 for external
+
+# Voice Configuration
+VOICE_OUTPUT_DIR=outputs/voice
+VOICE_PRIMARY=edge_tts
+VOICE_FALLBACK=gtts
+
+# Tracking Configuration
+SESSION_TIMEOUT_SECONDS=5
+UNKNOWN_CONFIRMATION_DELAY=4
+
+# Performance
+PROCESS_EVERY_N_FRAMES=3
+CAMERA_WIDTH=640
+CAMERA_HEIGHT=480
+JPEG_QUALITY=85
 ```
 
-Pick the index that corresponds to the camera you want. Add it to your `.env` (or export it before running) using `CAMERA_INDEX_OVERRIDE`. Example:
+### **5. Setup Directories**
 
-```env
-CAMERA_INDEX_OVERRIDE=2  # use /dev/video2 on Linux (adjust for your system)
+```bash
+mkdir -p outputs/voice
+mkdir -p logs
+mkdir -p backups/midnight_cleanup
+mkdir -p enrolled_faces
 ```
 
-On Windows you can set it in PowerShell before launching:
+---
 
-```powershell
-$env:CAMERA_INDEX_OVERRIDE = "2"
-python app.py
+## 📷 **Camera Configuration**
+
+### **Finding Your Camera Index**
+
+#### **Method 1: Quick Check**
+
+```bash
+ls /dev/video*
 ```
 
-If you move the camera to another USB port or swap devices, rerun the probe, update the index, and restart the app. The helper will automatically fall back to the built‑in camera if the override isn’t available.
+Output example:
 
-### 6. Initialize Pinecone Index
+```
+/dev/video0  /dev/video1  /dev/video2
+```
 
-The system will automatically create the index on first run, or you can create it manually:
+- `video0` = Usually laptop built-in camera
+- `video2` = Usually external USB camera
+
+#### **Method 2: Detailed Probe Script**
+
+Create `probe_cameras.py`:
 
 ```python
-from pinecone import Pinecone, ServerlessSpec
+#!/usr/bin/env python3
+"""
+Camera Detection and Probing Script
+Finds all available cameras and tests them
+"""
 
-pc = Pinecone(api_key="your_pinecone_api_key")
-pc.create_index(
-    name="face-recognition-index",
-    dimension=512,
-    metric="cosine",
-    spec=ServerlessSpec(cloud="aws", region="us-east-1")
-)
+import cv2
+
+print("\n🔍 Probing for available cameras...\n")
+print("Index | Status | Resolution | FPS | Device")
+print("-" * 60)
+
+for index in range(10):  # Check first 10 indices
+    cap = cv2.VideoCapture(index)
+  
+    if cap.isOpened():
+        # Get camera properties
+        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        fps = int(cap.get(cv2.CAP_PROP_FPS))
+      
+        # Try to read a frame
+        ret, frame = cap.read()
+      
+        if ret:
+            status = "✅ WORKING"
+        else:
+            status = "⚠️  CAN'T READ"
+      
+        print(f"{index:5} | {status:10} | {width}x{height:4} | {fps:3} | /dev/video{index}")
+      
+        cap.release()
+    else:
+        print(f"{index:5} | ❌ NOT FOUND | - | - | -")
+
+print("\n💡 Use the WORKING camera index in your .env file")
+print("   Example: CAMERA_INDEX_OVERRIDE=2\n")
 ```
 
-### 7. Run the Application
+**Run it:**
 
 ```bash
-python app.py
+python3 probe_cameras.py
 ```
 
-Or use the start script:
+**Expected Output:**
+
+```
+🔍 Probing for available cameras...
+
+Index | Status     | Resolution | FPS | Device
+------------------------------------------------------------
+    0 | ✅ WORKING | 1280x720   | 30  | /dev/video0
+    1 | ❌ NOT FOUND | -      | -   | -
+    2 | ✅ WORKING | 1920x1080  | 30  | /dev/video2
+    3 | ❌ NOT FOUND | -      | -   | -
+
+💡 Use the WORKING camera index in your .env file
+   Example: CAMERA_INDEX_OVERRIDE=2
+```
+
+#### **Method 3: Using v4l2-ctl (Linux)**
 
 ```bash
-chmod +x start.sh
-./start.sh
+# List all video devices
+v4l2-ctl --list-devices
+
+# Check specific camera
+v4l2-ctl -d /dev/video2 --all
 ```
 
-### 8. Open Web Interface
+#### **Method 4: Check USB Bus Speed**
 
-Navigate to: **http://localhost:5000**
+```bash
+lsusb -t
+```
+
+Look for your camera:
+
+- `480M` = USB 2.0 (slower, may lag)
+- `5000M` = USB 3.0 (faster, recommended)
+
+### **Setting Camera Index**
+
+#### **Option 1: Environment Variable (Recommended)**
+
+Edit `.env`:
+
+```bash
+# For laptop built-in camera
+CAMERA_INDEX_OVERRIDE=0
+
+# For external USB camera
+CAMERA_INDEX_OVERRIDE=2
+```
+
+Then start normally:
+
+```bash
+python3 app.py
+```
+
+#### **Option 2: Command Line Override**
+
+```bash
+# Use laptop camera
+CAMERA_INDEX_OVERRIDE=0 python3 app.py
+
+# Use external camera
+CAMERA_INDEX_OVERRIDE=2 python3 app.py
+```
+
+#### **Option 3: Direct in app.py**
+
+In `app.py`, change:
+
+```python
+# At the top of app.py
+AVAILABLE_CAMERA_INDICES = [2, 0]  # Try external (2) first, then laptop (0)
+```
+
+### **Camera Port Changes**
+
+If you move the USB camera to a different port (which changes its `/dev/videoN` index):
+
+1. **Find the new index:**
+
+```bash
+python3 probe_cameras.py
+```
+
+2. **Update `.env` file:**
+
+```bash
+nano .env
+# Change to:
+CAMERA_INDEX_OVERRIDE=<new-index>
+```
+
+3. **Restart the app:**
+
+```bash
+python3 app.py
+```
+
+The system automatically reads the updated variable at startup and opens the correct camera.
 
 ---
 
-## 📖 Usage Guide
+## 🚀 **Usage**
 
-### Enrolling New Employees
+### **Start the Application**
 
-**Method 1: Via Web Interface**
-1. Go to **Admin Controls** tab
-2. Click **"Load Employees"**
-3. Enter employee name and upload photo
-4. Click **"Save"**
-5. System automatically enrolls face and updates Pinecone
-
-**Method 2: Via API**
 ```bash
-curl -X POST http://localhost:5000/api/enroll \
-  -F "enrollImages=@employee_photo.jpg" \
-  -F "faceName=John Doe" \
-  -F "faceId=001"
+# Activate virtual environment
+source venv/bin/activate
+
+# Start Flask server
+python3 app.py
 ```
 
-### Updating Employee Photos
+**Expected Output:**
 
-1. Go to **Admin Controls** tab
-2. Click **"Load Employees"**
-3. Click **"Choose file"** next to employee
-4. Select new photo
-5. Click **"Save"**
-6. System automatically:
-   - Saves new image to `enrolled_faces/{id}.jpg`
-   - Re-enrolls face in Pinecone
-   - Updates face recognition immediately
-   - Shows success message: "✅ Employee image updated successfully!"
+```
+🎥 Opening camera 2
+✅ Camera ready: 640x480
+🎤 Voice Service initialized | Edge TTS: True | gTTS: True
+👥 Visitor Tracker Ready | Time-slot based greetings
+🔍 Unknown Face Tracker initialized | Threshold: 0.70
+ * Running on http://127.0.0.1:5000
+```
 
-### Using Real-Time Camera
+### **Access Web Interface**
 
-1. Open `http://localhost:5000`
-2. Click **"Live Camera"** tab
-3. Click **"Start Camera"** button
-4. Allow camera permissions
-5. Face detection and greetings start automatically
+Open browser and navigate to:
 
-### Greeting Behavior
+```
+http://localhost:5000
+```
 
-**Known Employee:**
-- Detected → Greeted immediately with time-based greeting
-- Example: "Good morning, Sam!" (at 9:00 AM)
+### **System Operation**
+
+1. **Start Camera** - Click "Start Camera" button
+2. **Face Detection** - System automatically detects and recognizes faces
+3. **Green Box** - Known employee (recognized)
+4. **Red Box** - Unknown visitor (after 4 seconds)
+5. **Voice Greeting** - Plays appropriate greeting based on time slot
+6. **Stop Camera** - Click "Stop Camera" when done
+
+### **Greeting Flow Examples**
+
+**Known Employee (Shubham):**
+
+```
+9:00 AM  - Shubham detected → "Good morning, Shubham!" ✅
+9:30 AM  - Shubham returns  → (Silent - same morning slot)
+12:15 PM - Shubham detected → "Good afternoon, Shubham!" ✅
+12:45 PM - Shubham returns  → (Silent - already greeted in afternoon)
+5:00 PM  - Shubham detected → "Good evening, Shubham!" ✅
+```
 
 **Unknown Visitor:**
-- Detected → 4-second confirmation timer starts
-- Still visible after 4 seconds → Welcome message plays
-- Example: "Welcome to Stark Digital's AI Studio! We're here to offer our amazing AI services..."
+
+```
+9:00 AM - Unknown Person A appears (stays 4+ seconds)
+        → "Welcome to Stark Digital's AI Studio..." ✅
+9:10 AM - Same unknown returns
+        → (Silent - already greeted in morning)
+12:30 PM - Same unknown appears
+         → "Welcome to Stark Digital's AI Studio..." ✅ (new time slot)
+```
 
 ---
 
-## 🏗️ Project Structure
+## 📁 **File Structure**
 
 ```
-EdgeTTS_Face_VoiceAgent/
+Simple_Greet_VoiceAgent/
 ├── app.py                          # Main Flask application
 ├── model3.py                       # Face recognition model (YOLO + FaceNet)
-├── voice_service.py                # TTS service (Edge TTS + gTTS)
-├── visitor_tracker.py              # Visitor cooldown & session management
+├── voice_service.py                # TTS module (Edge TTS + gTTS)
+├── visitor_tracker.py              # Known employee time-slot tracking
+├── unknown_face_tracker.py         # Unknown visitor embedding tracking
+├── midnight_reset.py               # Daily cleanup script
+├── cleanup_voice_cache.py          # Voice cache cleanup utility
+├── probe_cameras.py                # Camera detection script
 ├── requirements.txt                # Python dependencies
-├── start.sh                        # Quick start script
-├── face_recognition_advanced.html # Web interface
+├── .env                            # Environment configuration
+├── .env.example                    # Example environment file
+├── README.md                       # This file
 │
-├── services/                       # Core services
-│   ├── auto_sync_service.py       # Metadata sync service
-│   ├── db_users.py                # Database operations
-│   ├── employee_registration.py  # Employee management
-│   └── sync_employees.py          # Employee sync service
-│
-├── enrolled_faces/                 # Employee face images
-│   ├── 001.jpg, 002.jpg, ...      # Employee photos
-│   └── metadata.json              # Employee information
-│
-├── Models/                         # AI Models
+├── Models/
 │   └── Face_Models/
-│       └── Face_Detect_best.pt    # YOLO8n model (download separately)
+│       └── Face_Detect_best.pt    # YOLO8n trained model
 │
-├── outputs/                        # Generated files
-│   └── voice/                     # Voice greeting audio files
-│       └── YYYY-MM-DD/            # Daily folders
+├── enrolled_faces/                 # Enrolled employee face images
+│   ├── metadata.json              # Employee metadata
+│   ├── Sam_001.jpg
+│   ├── Shubham_001.jpg
+│   └── ...
 │
-├── data/                           # Runtime data
-│   ├── greeting_state.json        # Greeting history
-│   ├── fairness_tracking.json     # Fairness metrics
-│   └── pronunciations.db          # Pronunciation cache
+├── outputs/
+│   └── voice/                     # Generated voice files
+│       ├── greeting_20251107_090512.mp3
+│       └── ...
 │
-├── scripts/                        # Utility scripts
-│   └── midnight_reset.py        # Daily reset + voice cache maintenance helper
+├── logs/                          # Application logs
+│   ├── app.log
+│   ├── midnight_cleanup.log
+│   └── voice_cache_cleanup.log
 │
-└── README.md                       # This file
+├── backups/                       # Automatic backups
+│   └── midnight_cleanup/
+│       ├── visitor_tracking_timeslot_20251107_000001.json
+│       └── unknown_faces_20251107_000001.json
+│
+├── frontend/
+│   └── face_recognition_advanced.html  # Web interface
+│
+└── scripts/                       # Utility scripts
+    ├── enroll_face.py            # Add new employees
+    └── test_voice.py             # Test voice synthesis
 ```
 
-### Automate voice cache cleanup at midnight
+---
 
-To routinely clear generated voice files, add a cron job (Linux example) that runs shortly after midnight. Edit your crontab:
+## 🔌 **API Documentation**
+
+### **Camera Endpoints**
+
+#### **Start Camera**
+
+```http
+POST /api/camera/start
+Content-Type: application/json
+
+{
+  "camera_index": 2  // Optional, uses CAMERA_INDEX_OVERRIDE if not provided
+}
+```
+
+**Response:**
+
+```json
+{
+  "status": "success",
+  "message": "Camera 2 started successfully",
+  "camera_index": 2
+}
+```
+
+#### **Stop Camera**
+
+```http
+POST /api/camera/stop
+```
+
+**Response:**
+
+```json
+{
+  "status": "success",
+  "message": "Camera stopped"
+}
+```
+
+#### **List Available Cameras**
+
+```http
+GET /api/camera/list
+```
+
+**Response:**
+
+```json
+{
+  "available_cameras": [
+    {
+      "index": 0,
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "name": "Camera 0"
+    },
+    {
+      "index": 2,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "name": "Camera 2"
+    }
+  ],
+  "current_camera_index": 2,
+  "total_found": 2
+}
+```
+
+#### **Switch Camera**
+
+```http
+POST /api/camera/switch
+Content-Type: application/json
+
+{
+  "camera_index": 0
+}
+```
+
+#### **Get Camera Stream**
+
+```http
+GET /api/camera/stream
+```
+
+Returns MJPEG video stream.
+
+### **Visitor Tracking Endpoints**
+
+#### **Get Visitor Info**
+
+```http
+GET /api/visitor/info/<visitor_id>
+```
+
+**Example:**
+
+```bash
+curl http://localhost:5000/api/visitor/info/Shubham
+```
+
+**Response:**
+
+```json
+{
+  "visitor_id": "Shubham",
+  "date": "2025-11-07",
+  "is_today": true,
+  "greeted_slots": ["morning", "afternoon"],
+  "current_time_slot": "evening",
+  "can_greet_now": true,
+  "in_active_session": false
+}
+```
+
+#### **Get Current Time Slot**
+
+```http
+GET /api/visitor/current-slot
+```
+
+**Response:**
+
+```json
+{
+  "time_slot": "afternoon",
+  "date": "2025-11-07"
+}
+```
+
+#### **Get Visitor Stats**
+
+```http
+GET /api/visitor/stats
+```
+
+**Response:**
+
+```json
+{
+  "total_visitors_tracked": 25,
+  "greeted_today": 15,
+  "greeted_current_slot": 8,
+  "active_sessions": 2,
+  "current_date": "2025-11-07",
+  "current_time_slot": "afternoon"
+}
+```
+
+#### **Reset Visitor**
+
+```http
+POST /api/visitor/reset/<visitor_id>
+```
+
+**Example:**
+
+```bash
+curl -X POST http://localhost:5000/api/visitor/reset/Shubham
+```
+
+#### **Reset All Visitors**
+
+```http
+POST /api/visitor/reset-all
+```
+
+### **Unknown Face Endpoints**
+
+#### **Get Unknown Face Stats**
+
+```http
+GET /api/unknown/stats
+```
+
+**Response:**
+
+```json
+{
+  "total_unique_unknowns": 8,
+  "unknowns_today": 8,
+  "greeted_current_slot": 3,
+  "active_sessions": 1,
+  "current_date": "2025-11-07",
+  "current_time_slot": "afternoon",
+  "similarity_threshold": 0.70
+}
+```
+
+#### **Update Similarity Threshold**
+
+```http
+POST /api/unknown/threshold
+Content-Type: application/json
+
+{
+  "threshold": 0.75
+}
+```
+
+#### **Reset Unknown Faces**
+
+```http
+POST /api/unknown/reset-all
+```
+
+### **Voice Testing Endpoints**
+
+#### **Test Employee Greeting**
+
+```http
+POST /api/voice/test-employee
+Content-Type: application/json
+
+{
+  "name": "Sam"
+}
+```
+
+#### **Test Visitor Greeting**
+
+```http
+POST /api/voice/test-visitor
+```
+
+---
+
+## 🌙 **Midnight Cleanup System**
+
+The system automatically resets all sessions at midnight (12:00 AM) for a fresh start each day.
+
+### **What Gets Deleted at Midnight**
+
+1. **Known Employee Sessions**
+
+   - All greeting records (which time slots they were greeted in)
+   - Daily greeting history
+   - Result: Employees can be greeted again the next day
+2. **Unknown Face Sessions**
+
+   - Face embeddings of unknown visitors
+   - Unknown greeting history
+   - Result: Unknown faces treated as new visitors tomorrow
+3. **Voice Cache Files**
+
+   - Audio files older than 3 days
+   - Temporary TTS files
+   - Result: Frees disk space
+4. **Old Session Files**
+
+   - Legacy tracking files (if any)
+
+### **Manual Cleanup**
+
+#### **Test (Dry Run):**
+
+```bash
+python3 midnight_reset.py --dry-run
+```
+
+#### **Run Manually:**
+
+```bash
+python3 midnight_reset.py
+```
+
+#### **View Logs:**
+
+```bash
+cat logs/midnight_cleanup.log
+```
+
+#### **Check Backups:**
+
+```bash
+ls backups/midnight_cleanup/
+```
+
+### **Schedule Automatic Cleanup**
+
+Add to crontab:
 
 ```bash
 crontab -e
 ```
 
-Add:
-
-```
-5 0 * * * cd /home/stark/Desktop/Simple_Greet_VoiceAgent && /usr/bin/env python3 scripts/midnight_reset.py --voice-only --max-age-days 1 >> logs/midnight_cleanup.log 2>&1
-```
-
-That removes voice files older than one day and logs the outcome. Adjust the retention (`--max-age-days`) or schedule as needed. On Windows, use Task Scheduler to run `python scripts/midnight_reset.py --voice-only --max-age-days 1` daily.
-
----
-
-## 🔧 API Endpoints
-
-### Core Endpoints
-
-- **GET** `/` - Web interface
-- **GET** `/api/health` - System health check
-- **GET** `/api/model-info` - Model information
-
-### Face Recognition
-
-- **POST** `/api/enroll` - Enroll new face (supports multiple images)
-- **POST** `/api/process` - Process image/video for face recognition
-- **GET** `/api/faces` - Get list of enrolled faces
-- **DELETE** `/api/faces/<face_id>` - Delete enrolled face
-- **PUT** `/api/faces/<face_id>` - Update face metadata
-- **POST** `/api/faces/<face_id>/verify` - Verify face similarity
-
-### Camera & Streaming
-
-- **POST** `/api/camera/start` - Start camera stream
-- **POST** `/api/camera/stop` - Stop camera stream
-- **GET** `/api/camera/stream` - Live MJPEG video stream
-
-### Employee Management
-
-- **GET** `/api/employees` - List all employees
-- **POST** `/api/employees` - Create new employee
-- **PUT** `/api/employees/<emp_id>` - Update employee
-- **POST** `/api/employees/<emp_id>/photo` - Update employee photo
-- **DELETE** `/api/employees/<emp_id>` - Delete employee
-
-### Voice & Visitor Tracking
-
-- **POST** `/api/voice/test-employee` - Test employee greeting
-- **POST** `/api/voice/test-visitor` - Test visitor greeting
-- **GET** `/api/visitor/stats` - Get visitor tracking statistics
-- **POST** `/api/visitor/reset/<visitor_id>` - Reset visitor cooldown
-- **POST** `/api/visitor/reset-all` - Reset all visitor cooldowns
-- **GET** `/api/voice/debug` - Debug voice and tracking status
-
----
-
-## 🎤 Voice System Details
-
-### Primary: Edge TTS (en-IN-NeerjaNeural)
-
-- **Quality**: ⭐⭐⭐⭐⭐ Excellent (Natural & Expressive)
-- **Voice**: Indian English Female (Neerja)
-- **Latency**: ~1–2 seconds
-- **File Format**: MP3
-- **No API Key Required**: Free and local
-
-### Fallback: gTTS (Google Text-to-Speech)
-
-- **Quality**: ⭐⭐⭐⭐ Very Good
-- **Accent**: Indian English (co.in)
-- **Latency**: ~1–2 seconds
-- **File Format**: MP3
-- **No API Key Required**: Free
-
----
-
-## 🔄 How It Works
-
-### Face Recognition Pipeline
-
-1. **Frame Capture**: Camera captures frame at 30fps
-2. **Face Detection**: YOLO8n detects faces (every 5th frame for performance)
-3. **Face Preprocessing**: 
-   - Crop face region with padding
-   - Apply CLAHE for contrast enhancement
-   - Resize to 160x160 for FaceNet
-4. **Embedding Generation**: FaceNet creates 512-dimensional vector
-5. **Vector Search**: Query Pinecone with top_k=3
-6. **Recognition**: 
-   - Confidence threshold: 0.60
-   - Margin check: 0.08 between 1st and 2nd match
-   - Returns: (name, confidence, face_id)
-
-### Voice Greeting Pipeline
-
-**For Known Employees:**
-1. Face recognized → Extract first name
-2. Check visitor tracker (cooldown + session)
-3. Generate time-based greeting: "Good {time}, {first_name}!"
-4. Generate audio via Edge TTS (fallback to gTTS)
-5. Play audio asynchronously (non-blocking)
-6. Mark session as active
-
-**For Unknown Visitors:**
-1. Unknown face detected → Start 4-second timer
-2. Track detection continuously
-3. After 4 seconds → Check cooldown
-4. Generate welcome message with company services
-5. Generate audio and play
-6. Mark session as active
-
-### Session Management
-
-- **Active Session**: Person currently being detected
-- **Session Timeout**: 5 seconds without detection = session ends
-- **Cooldown**: 2 minutes between greetings for same person
-- **Unknown Delay**: 4 seconds confirmation before greeting unknown
-
----
-
-## 🎛️ Configuration
-
-### Voice Settings
-
-```python
-# In voice_service.py
-UNKNOWN_CONFIRMATION_DELAY = 4  # seconds
-COOLDOWN_MINUTES = 2  # minutes
-SESSION_TIMEOUT = 5  # seconds
-```
-
-### Face Recognition Settings
-
-```python
-# In model3.py
-RECOGNITION_THRESHOLD = 0.60  # Minimum confidence
-MARGIN_THRESHOLD = 0.08  # Margin between 1st and 2nd match
-EMBEDDING_DIM = 512  # FaceNet embedding dimension
-```
-
-### Camera Settings
-
-```python
-# In app.py
-PROCESS_EVERY_N_FRAMES = 5  # Process every 5th frame
-EMOTION_CHECK_EVERY_N_FRAMES = 30  # Check emotion every 30 frames
-```
-
----
-
-## 🧪 Testing
-
-### Test Voice Service
+Add this line:
 
 ```bash
-python voice_service.py
+# Run at midnight every day
+0 0 * * * cd /home/stark/Desktop/Simple_Greet_VoiceAgent && /usr/bin/python3 midnight_reset.py >> logs/midnight_cleanup.log 2>&1
 ```
 
-### Test Visitor Tracker
+---
+
+## 🐛 **Troubleshooting**
+
+### **Camera Issues**
+
+**Problem: Camera lag**
 
 ```bash
-python visitor_tracker.py
+# 1. Check USB port type
+lsusb -t
+# Look for "5000M" (USB 3.0) - if you see "480M" (USB 2.0), move to blue USB port
+
+# 2. Reduce processing load
+# Edit .env:
+PROCESS_EVERY_N_FRAMES=5  # Increase from 3
+CAMERA_WIDTH=480
+CAMERA_HEIGHT=360
 ```
 
-### Test API Endpoints
+**Problem: Camera not detected**
 
 ```bash
-# Health check
-curl http://localhost:5000/api/health
+# Check permissions
+ls -l /dev/video*
 
-# Test employee greeting
-curl -X POST http://localhost:5000/api/voice/test-employee \
+# Fix permissions
+sudo chmod 666 /dev/video2
+
+# Add user to video group (permanent fix)
+sudo usermod -a -G video $USER
+# Then logout and login
+```
+
+**Problem: Wrong camera selected**
+
+```bash
+# Probe for cameras
+python3 probe_cameras.py
+
+# Update .env with correct index
+nano .env
+# Change: CAMERA_INDEX_OVERRIDE=<correct_index>
+```
+
+### **Green Boxes Not Showing**
+
+**Check face recognition is running:**
+
+```bash
+# In app logs, you should see:
+# 🔍 Recognition: 'Sam', confidence=0.85
+```
+
+**Verify drawing code is present in `app.py`:**
+
+```python
+# Should have this in process_and_draw_frame():
+cv2.rectangle(frame, (x1, y1), (x2, y2), box_color, 2)
+```
+
+### **Voice Not Playing**
+
+**Check TTS services:**
+
+```bash
+# Test Edge TTS
+python3 -c "from voice_service import VoiceService; v = VoiceService(); v.greet_employee('Test', async_mode=False)"
+
+# Check audio system
+pactl list short sinks  # PulseAudio
+aplay -l                # ALSA
+```
+
+**Check pygame:**
+
+```bash
+python3 -c "import pygame; pygame.mixer.init(); print('Pygame OK')"
+```
+
+### **Greeting Not Triggering**
+
+**Check time-slot system:**
+
+```bash
+curl http://localhost:5000/api/debug/current-slot
+curl http://localhost:5000/api/debug/visitor/YourName
+```
+
+**Check logs:**
+
+```bash
+tail -f logs/app.log
+# Look for:
+# "✅ Sam can be greeted - new time slot"
+# "⏭️ Sam already greeted in this time slot"
+```
+
+### **USB Autosuspend Issues (Linux)**
+
+```bash
+# Disable USB autosuspend
+sudo sh -c 'echo -1 > /sys/module/usbcore/parameters/autosuspend'
+
+# Verify
+cat /sys/module/usbcore/parameters/autosuspend
+# Should show: -1
+```
+
+### **Performance Issues**
+
+**Enable performance mode:**
+
+```bash
+# CPU performance mode
+echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+
+# Check CPU usage
+htop
+
+# Check temperature
+sensors
+```
+
+**Reduce resolution in `.env`:**
+
+```bash
+CAMERA_WIDTH=480
+CAMERA_HEIGHT=360
+PROCESS_EVERY_N_FRAMES=7
+JPEG_QUALITY=70
+```
+
+---
+
+## 👨‍💻 **Development**
+
+### **Project Components**
+
+#### **Face Recognition (model3.py)**
+
+- YOLO8n for detection
+- FaceNet for embeddings
+- Pinecone for vector search
+
+#### **Voice System (voice_service.py)**
+
+- Edge TTS (primary)
+- gTTS (fallback)
+- Pygame (playback)
+- Time-based greeting generation
+
+#### **Visitor Tracking (visitor_tracker.py)**
+
+- Time-slot management (morning/afternoon/evening/night)
+- Daily session reset
+- Per-employee greeting history
+
+#### **Unknown Tracking (unknown_face_tracker.py)**
+
+- Embedding-based identity
+- Similarity threshold (cosine distance)
+- 4-second confirmation delay
+- Unique unknown differentiation
+
+### **Adding New Employees**
+
+```bash
+# 1. Take photo and add to enrolled_faces/
+cp photo.jpg enrolled_faces/NewEmployee_001.jpg
+
+# 2. Update metadata.json
+{
+  "NewEmployee": {
+    "id": "NewEmployee",
+    "name": "New Employee",
+    "images": ["NewEmployee_001.jpg"]
+  }
+}
+
+# 3. Re-index in Pinecone (if needed)
+python3 scripts/reindex_faces.py
+```
+
+### **Testing**
+
+```bash
+# Test voice system
+python3 scripts/test_voice.py
+
+# Test camera detection
+python3 probe_cameras.py
+
+# Test time-slot logic
+python3 -c "from visitor_tracker import VisitorTracker; t = VisitorTracker(); print(t.get_current_time_slot())"
+
+# Test unknown tracking
+python3 unknown_face_tracker.py
+```
+
+### **Configuration Tuning**
+
+**Adjust similarity threshold:**
+
+```bash
+# Lower = more lenient (may match different people)
+# Higher = more strict (may not match same person)
+curl -X POST http://localhost:5000/api/unknown/threshold \
   -H "Content-Type: application/json" \
-  -d '{"name": "Sam"}'
-
-# Test visitor greeting
-curl -X POST http://localhost:5000/api/voice/test-visitor
-
-# Get visitor stats
-curl http://localhost:5000/api/visitor/stats
-
-# Debug voice system
-curl http://localhost:5000/api/voice/debug
+  -d '{"threshold": 0.75}'
 ```
 
----
+**Adjust confirmation delay:**
+Edit `app.py`:
 
-## 🐛 Troubleshooting
+```python
+UNKNOWN_CONFIRMATION_DELAY = 4  # seconds
+```
 
-### Issue: Port 5000 Already in Use
+**Adjust session timeout:**
+Edit `.env`:
 
 ```bash
-fuser -k 5000/tcp
-# Or
-lsof -ti:5000 | xargs kill -9
+SESSION_TIMEOUT_SECONDS=5
 ```
 
-### Issue: No Audio Playing
+---
 
-1. Check browser audio permissions
-2. Verify audio files in `outputs/voice/`
-3. Check console for JavaScript errors
-4. Test TTS: `python voice_service.py`
+## 📊 **System Requirements**
 
-### Issue: Face Not Recognized
+**Minimum:**
 
-1. Ensure YOLO model is in `Models/Face_Models/Face_Detect_best.pt`
-2. Check Pinecone connection and API key
-3. Re-enroll face with better quality image
-4. Check recognition threshold in logs
+- CPU: Intel Core i3 or equivalent
+- RAM: 4GB
+- Storage: 10GB free
+- USB: USB 2.0 port
+- OS: Ubuntu 20.04+
 
-### Issue: Camera Not Working
+**Recommended:**
 
-1. Check camera permissions
-2. Verify camera is not used by another application
-3. Try different camera backends (V4L2, DSHOW, etc.)
-4. Check logs for camera initialization errors
+- CPU: Intel Core i5 or better
+- RAM: 8GB+
+- Storage: 20GB+ free
+- USB: USB 3.0 port (blue)
+- OS: Ubuntu 24.04
+
+**Tested On:**
+
+- ThinkPad T430s
+- Ubuntu 24.04 LTS
+- Intel Core i5
+- 8GB RAM
+- USB 2.0 (external camera - Fingers 1080)
 
 ---
 
-## 🔐 Security
+## 📝 **License**
 
-- **API Keys**: Store in `.env` file (not committed to git)
-- **Face Data**: Encrypted in Pinecone vector database
-- **Employee Info**: Stored in `enrolled_faces/metadata.json`
-- **Audio Files**: Stored locally in `outputs/voice/`
+Copyright © 2025 Stark Digital Media Services Private Limited
 
 ---
 
-## 📝 Requirements
+## 👥 **Credits**
 
-Key Python packages:
+**Developed by:** Sam
+**Company:** Stark Digital Media Services Private Limited
+**Project:** AI-Powered Face Recognition & Voice Greeting System
 
-```txt
-flask==3.0.0
-opencv-python==4.9.0.80
-torch==2.1.2
-torchvision==0.16.2
-facenet-pytorch==2.5.3
-ultralytics==8.1.0
-pinecone==5.3.1
-edge-tts==6.1.9
-gtts==2.5.0
-pygame==2.5.2
-python-dotenv==1.0.1
-```
+**Technologies Used:**
 
-See `requirements.txt` for complete list.
+- YOLOv8n (Ultralytics)
+- FaceNet (InceptionResnetV1)
+- Pinecone Vector Database
+- Edge TTS (Microsoft)
+- Flask Web Framework
 
 ---
 
-## 🚀 Recent Updates (November 2025)
-
-### ✨ New Features
-
-- **Voice Greeting System**: Standalone TTS module with Edge TTS (primary) and gTTS (fallback)
-- **Visitor Tracker**: 2-minute cooldown with session management
-- **4-Second Unknown Delay**: Prevents greeting people just passing by
-- **Admin Photo Updates**: Automatic face re-enrollment on photo update
-- **Success Messages**: User-friendly feedback in admin interface
-
-### 🔧 Improvements
-
-- **Modular Design**: Voice system works independently
-- **Non-blocking Audio**: Threaded playback doesn't block face recognition
-- **Session Tracking**: Prevents greeting spam during continuous detection
-- **Smart Cooldown**: 2-minute cooldown with automatic session management
-
-### 🎯 Greeting Behavior
-
-- **Known Employees**: Immediate greeting (0 seconds)
-- **Unknown Visitors**: 4-second confirmation delay
-- **Cooldown**: 2 minutes between greetings for same person
-- **Session**: 5 seconds without detection = session ends
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **Edge TTS**: Primary voice synthesis (free, no API key)
-- **gTTS**: Reliable fallback TTS
-- **YOLO**: Face detection model
-- **FaceNet**: Face recognition embeddings
-- **Pinecone**: Vector database
-- **Flask**: Web framework
-- **Ultralytics**: YOLO implementation
-
----
-
-## 📞 Support
+## 📞 **Support**
 
 For issues or questions:
 
-- **GitHub Issues**: https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent/issues
-- **Repository**: https://github.com/Shuboy742/EdgeTTS_Face_VoiceAgent
+1. Check [Troubleshooting](#troubleshooting) section
+2. Review logs: `cat logs/app.log`
+3. Run diagnostics: `python3 probe_cameras.py`
+4. Check API endpoints for status
 
 ---
 
-## 🎉 Credits
+## 🔄 **Version History**
 
-**Developed by**: Shubham Kamble - Stark Digital Media Services Private Limited  
-**Version**: 3.0  
-**Last Updated**: November 2025
+**v1.0.0** (2025-11-07)
+
+- Initial release
+- Face recognition with YOLO8n + FaceNet
+- Time-slot based greeting system
+- Unknown visitor tracking with embeddings
+- Automatic midnight cleanup
+- Camera auto-detection
+- Edge TTS + gTTS voice synthesis
 
 ---
 
-**🎤 Make your employees feel special with AI-powered personalized greetings! ✨**
-
-**Here IS the demo of working application**
-<img width="1600" height="900" alt="pic1" src="https://github.com/user-attachments/assets/079ccb16-6384-4f9e-99e3-c75cd24ca807" />
-
-<img width="1600" height="900" alt="pic2" src="https://github.com/user-attachments/assets/aa9ea3bc-0668-42d3-ac43-959d9f0d7e98" />
-
-<img width="1600" height="900" alt="pic3" src="https://github.com/user-attachments/assets/46e09827-64d9-4ea0-a52b-2832548f7674" />
-
-<img width="1600" height="900" alt="pic4" src="https://github.com/user-attachments/assets/44494909-3724-4e37-b3dd-31a0ded99f87" />
+**Built with ❤️ by Stark Digital Media Services**
