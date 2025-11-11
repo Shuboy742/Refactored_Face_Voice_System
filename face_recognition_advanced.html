@@ -2635,13 +2635,6 @@
                                     await window.__audioContext.resume();
                                 }
                                 
-                                const captionText = getGreetingCaptionForItem(item);
-                                const audioDurationSeconds = (typeof item.audioDuration === 'number') ? item.audioDuration : (typeof item.audio_duration === 'number' ? item.audio_duration : 0);
-                                const estimatedDurationMs = Math.max(5000, (audioDurationSeconds * 1000) + 1000);
-                                if (captionText) {
-                                    showTemporarySpeech(captionText, estimatedDurationMs);
-                                }
-
                                 // Create and play audio
                                 const audio = new Audio(audioUrl);
                                 audio.volume = 1.0; // Full volume
@@ -2896,42 +2889,68 @@
         }
 
         function resetSpeechBubble() {
+            if (speechResetTimer) {
+                clearTimeout(speechResetTimer);
+                speechResetTimer = null;
+            }
             updateSpeechBubble(DEFAULT_SPEECH_TEXT);
         }
 
-        function showTemporarySpeech(message, duration = 5000) {
+        function showTemporarySpeech(message, durationSeconds = 6) {
             if (!message) return;
             updateSpeechBubble(message);
             if (speechResetTimer) {
                 clearTimeout(speechResetTimer);
             }
+            const durationMs = durationSeconds > 100 ? durationSeconds : durationSeconds * 1000;
             speechResetTimer = setTimeout(() => {
                 resetSpeechBubble();
                 speechResetTimer = null;
-            }, duration);
+            }, durationMs);
         }
 
-        function getGreetingCaptionForItem(item) {
-            if (!item) return null;
+        // Caption streaming via SSE
+        let captionEventSource = null;
 
-            const explicitText = item.text || item.message || item.caption;
-            if (explicitText) return explicitText;
-
-            const rawName = item.displayName || item.name || item.faceName || '';
-            const trimmed = rawName.trim();
-            if (trimmed) {
-                const firstName = trimmed.split(/\s+/)[0];
-                const hour = new Date().getHours();
-                let greeting = 'Hello';
-                if (hour >= 5 && hour < 12) greeting = 'Good morning';
-                else if (hour >= 12 && hour < 16) greeting = 'Good afternoon';
-                else if (hour >= 16 && hour < 21) greeting = 'Good evening';
-                return `${greeting}, ${firstName}!`;
+        function initCaptionStream() {
+            if (captionEventSource) {
+                captionEventSource.close();
             }
 
-            return "Welcome to Stark Digital's AI Studio! We're excited to have you here.";
+            captionEventSource = new EventSource('/api/captions/stream');
+
+            captionEventSource.onopen = function () {
+                console.log('✅ Caption stream connected');
+            };
+
+            captionEventSource.onmessage = function (event) {
+                try {
+                    const data = JSON.parse(event.data);
+
+                    if (data.type === 'caption' || data.type === 'greeting' || data.type === 'employee' || data.type === 'unknown' || data.type === 'test') {
+                        const duration = typeof data.duration === 'number' ? data.duration : 8;
+                        showTemporarySpeech(data.text, duration);
+                    } else if (data.type === 'clear') {
+                        resetSpeechBubble();
+                    }
+                } catch (err) {
+                    console.error('Caption stream error:', err);
+                }
+            };
+
+            captionEventSource.onerror = function (error) {
+                console.error('❌ Caption stream disconnected:', error);
+                if (captionEventSource) {
+                    captionEventSource.close();
+                    captionEventSource = null;
+                }
+                setTimeout(() => {
+                    console.log('🔄 Reconnecting caption stream...');
+                    initCaptionStream();
+                }, 5000);
+            };
         }
-        
+
         function animateAgentGreeting() {
             const agentFace = document.getElementById('agentFace');
             const agentMouth = document.getElementById('agentMouth');
@@ -3473,6 +3492,15 @@
         // no add form listener (removed)
         
         console.log('🎤 Voice greeting system ready - Click "Start Camera" to begin');
+
+        // Initialize caption stream immediately (script is at end of body)
+        initCaptionStream();
+        window.addEventListener('beforeunload', () => {
+            if (captionEventSource) {
+                captionEventSource.close();
+                captionEventSource = null;
+            }
+        });
     </script>
 </body>
 </html>

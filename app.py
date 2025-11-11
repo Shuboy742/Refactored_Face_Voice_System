@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, send_from_directory, render_template_string, Response
+from flask import Flask, request, jsonify, send_from_directory, render_template_string, Response, stream_with_context
 from flask_cors import CORS
 import os
 import sys
@@ -26,7 +26,11 @@ load_dotenv()
 from model3 import FaceRecognitionModel
 from voice_service import VoiceService
 from visitor_tracker import VisitorTracker
-from smart_camera_and_unknown_tracker import handle_unknown_face, init_smart_features
+from smart_camera_and_unknown_tracker import (
+    init_smart_features,
+    mark_greeted_in_slot,
+    process_unknown_face,
+)
 import time as _voice_time
 
 # Configure logging
@@ -37,8 +41,8 @@ app = Flask(__name__)
 CORS(app)
 
 # Configuration
-# Voice system master switch (disabled per user request)
-VOICE_ENABLED = False
+# Voice system master switch
+VOICE_ENABLED = True
 
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max file size
 app.config['UPLOAD_FOLDER'] = 'uploads'
@@ -364,6 +368,81 @@ SESSION_TIMEOUT = 5  # seconds
 # Track unknown face detection for 4-second confirmation
 unknown_face_first_seen: dict[str, float] = {}  # {detection_id: first_detection_time}
 UNKNOWN_CONFIRMATION_DELAY = 4  # seconds - wait before greeting unknown
+UNKNOWN_COOLDOWN_SECONDS = 900  # seconds between greetings for same unknown
+last_unknown_greet_time: dict[str, float] = {}
+
+# Caption streaming (Server-Sent Events)
+caption_queue: "queue.Queue[dict]" = queue.Queue()
+current_caption: dict = {
+    "type": "idle",
+    "text": "",
+    "timestamp": None,
+    "duration": 0
+}
+speech_clear_timer: threading.Timer | None = None
+
+# ---------------------------------------------------------------------------
+# Caption helpers
+# ---------------------------------------------------------------------------
+
+
+def estimate_caption_duration(text: str) -> float:
+    """Estimate caption display duration in seconds."""
+    words = len(text.split())
+    estimated = words / 2.5 + 4.0  # Approximate speech rate + buffer
+    return max(6.0, min(25.0, estimated))
+
+
+def send_caption_event(text: str, caption_type: str = "greeting", duration: float | None = None) -> None:
+    """Send caption event to SSE clients and update current state."""
+    actual_duration = duration if duration is not None else estimate_caption_duration(text)
+    event = {
+        "type": caption_type,
+        "text": text,
+        "timestamp": datetime.now().isoformat(),
+        "duration": actual_duration,
+    }
+    current_caption.update(event)
+    caption_queue.put(event)
+    logger.info("📢 Caption event: %s (%.1fs)", text, actual_duration)
+
+
+def clear_caption_event() -> None:
+    """Clear caption on UI."""
+    current_caption.update({
+        "type": "clear",
+        "text": "",
+        "timestamp": datetime.now().isoformat(),
+        "duration": 0,
+    })
+    caption_queue.put({"type": "clear"})
+    logger.info("🧹 Caption cleared")
+
+
+def play_captioned_audio(text: str, caption_type: str = "greeting") -> None:
+    """Show caption immediately, generate audio asynchronously, then clear."""
+
+    display_duration = estimate_caption_duration(text)
+    send_caption_event(text, caption_type=caption_type, duration=display_duration)
+
+    if not VOICE_ENABLED:
+        timer = threading.Timer(display_duration, clear_caption_event)
+        timer.daemon = True
+        timer.start()
+        return
+
+    def _render_and_play() -> None:
+        audio_path: str | None = None
+        try:
+            audio_path = voice_service.generate_audio(text)
+            if audio_path:
+                voice_service.play_audio(audio_path, blocking=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Audio generation/playback failed: %s", exc)
+        finally:
+            clear_caption_event()
+
+    threading.Thread(target=_render_and_play, daemon=True).start()
 
 # Smart camera selection at startup
 SMART_CAMERA_INDEX = init_smart_features()
@@ -407,8 +486,10 @@ def trigger_voice_greeting_known(name: str, visitor_id: str | None = None):
 
         first_name = name.split()[0]
         current_slot = visitor_tracker.get_current_time_slot()
-        logger.info("🎤 Greeting employee: %s | Time slot: %s", first_name, current_slot)
-        voice_service.greet_employee(first_name, async_mode=True)
+        logger.info("🎤 Greeting employee: %s | Time Slot: %s", first_name, current_slot)
+        
+        greeting_text = voice_service.generate_employee_greeting(first_name)
+        play_captioned_audio(greeting_text, caption_type="employee")
         
         visitor_tracker.start_session(person_id)
         reset_unknown_tracking()
@@ -419,10 +500,14 @@ def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor") -> boo
     """Greet an unknown visitor once per time slot after a short confirmation."""
     try:
         now = _voice_time.time()
-
+        
         if detection_id not in unknown_face_first_seen:
             unknown_face_first_seen[detection_id] = now
-            logger.debug("👁️ Unknown face detected - starting 4s confirmation timer")
+            logger.info(
+                "👁️ Unknown face %s detected - starting %.1fs confirmation timer",
+                detection_id,
+                UNKNOWN_CONFIRMATION_DELAY,
+            )
             return False
 
         first_seen_time = unknown_face_first_seen[detection_id]
@@ -430,26 +515,54 @@ def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor") -> boo
 
         if duration < UNKNOWN_CONFIRMATION_DELAY:
             remaining = UNKNOWN_CONFIRMATION_DELAY - duration
-            logger.debug("⏱️ Unknown face confirmation: %.1fs remaining", remaining)
+            logger.info(
+                "⏱️ Unknown face %s confirmation: %.1fs remaining",
+                detection_id,
+                remaining,
+            )
             return False
 
-        visitor_id = "unknown_visitor"
+        visitor_id = detection_id
         last_detection_time[visitor_id] = now
 
+        last_greet = last_unknown_greet_time.get(visitor_id)
+        if last_greet is not None and (now - last_greet) < UNKNOWN_COOLDOWN_SECONDS:
+            logger.info(
+                "⏭️ Unknown visitor %s skipped - cooldown %.1fs remaining",
+                visitor_id,
+                UNKNOWN_COOLDOWN_SECONDS - (now - last_greet),
+            )
+            if detection_id in unknown_face_first_seen:
+                del unknown_face_first_seen[detection_id]
+            return False
+
         if not visitor_tracker.should_greet(visitor_id):
+            logger.debug(
+                "⏭️ Unknown visitor %s skipped - already greeted or active session",
+                visitor_id,
+            )
             if detection_id in unknown_face_first_seen:
                 del unknown_face_first_seen[detection_id]
             return False
 
         current_slot = visitor_tracker.get_current_time_slot()
         logger.info(
-            "🎤 Greeting unknown visitor (confirmed after %.1fs) | Time slot: %s",
+            "🎤 Greeting unknown visitor %s (confirmed after %.1fs) | Time slot: %s",
+            detection_id,
             duration,
             current_slot,
         )
-        voice_service.greet_visitor(async_mode=True)
+
+        greeting_text = voice_service.generate_visitor_greeting()
+        logger.info(
+            "🗣️ Unknown visitor %s greeting text prepared (%d chars)",
+            detection_id,
+            len(greeting_text),
+        )
+        play_captioned_audio(greeting_text, caption_type="unknown")
 
         visitor_tracker.start_session(visitor_id)
+        last_unknown_greet_time[visitor_id] = now
         if detection_id in unknown_face_first_seen:
             del unknown_face_first_seen[detection_id]
         return True
@@ -461,6 +574,12 @@ def reset_unknown_tracking():
     """Reset unknown face tracking when no unknown faces detected"""
     unknown_face_first_seen.clear()
     logger.debug("🔄 Reset unknown face tracking")
+
+
+@app.get("/api/voice-greetings/latest")
+def legacy_voice_greetings_latest():
+    """Compatibility stub for deprecated polling endpoint."""
+    return jsonify({"items": [], "status": "ok"})
 
 # Allowed file extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'bmp', 'mp4', 'avi', 'mov', 'wmv'}
@@ -1174,15 +1293,14 @@ def start_camera():
                         SMART_CAMERA_INDEX,
                     )
                     camera_opened = True
-                    test_cap.release()
                     break
-                test_cap.release()
             except Exception as e:
                 logger.warning(f"Backend {backend} failed: {e}")
+            finally:
                 if test_cap:
                     test_cap.release()
-                continue
-    
+                    test_cap = None
+
         if not camera_opened:
             error_msg = 'Cannot access camera. Please check:\n'
             error_msg += '1. Camera is connected and powered on\n'
@@ -1193,12 +1311,12 @@ def start_camera():
                 error_msg += '5. Check camera with: ls /dev/video*'
             logger.error(f"❌ {error_msg}")
             return jsonify({'success': False, 'message': error_msg}), 400
-        
+
         # Reset last recognized person so browser won't play stale audio
         current_recognized_face_id = None
         camera_active = True
         logger.info(f"✅ Camera started successfully using index {SMART_CAMERA_INDEX}")
-        
+
         return jsonify({
             'success': True,
             'message': 'Camera stream started',
@@ -1591,8 +1709,8 @@ def camera_stream():
         last_greeted_person = None  # Track last person greeted for cooldown
         last_greet_completion_time = 0  # Track when last greeting will complete (audio duration + 3s delay)
         per_person_cooldown_after_audio = 3  # Seconds to wait AFTER audio completes before next greeting
-        last_unknown_greet_time = 0  # Cooldown tracking for unknown/visitor announcements
-        unknown_cooldown_seconds = 0  # Cooldown disabled for unknown announcements
+        UNKNOWN_COOLDOWN_SECONDS = 900  # cooldown for unknown greetings
+        last_unknown_greet_time: dict[str, float] = {}
         unknown_state_since = None  # Track how long we've been in an unknown/no-face state
         unknown_in_progress = False  # Prevent overlapping unknown announcements
         greetings_since_bias_report = 0  # Track greetings for periodic bias reporting
@@ -1714,25 +1832,23 @@ def camera_stream():
 
                                     # Voice greeting integration (non-blocking)
                                     try:
+                                        current_slot = visitor_tracker.get_current_time_slot()
                                         if name != "Unknown" and matched_face_id and confidence >= 0.5:
                                             # ✅ KNOWN EMPLOYEE - Greet immediately
                                             trigger_voice_greeting_known(name, matched_face_id)
                                         else:
-                                            # ❓ UNKNOWN FACE - Daily tracking + time-slot logic
-                                            detection_id = (
-                                                f"unknown_{matched_face_id}"
-                                                if matched_face_id
-                                                else "unknown_visitor"
-                                            )
-
+                                            # ❓ UNKNOWN FACE - One greeting per slot using embeddings
                                             if embedding is not None:
-                                                handle_unknown_face(
-                                                    embedding,
-                                                    trigger_voice_greeting_unknown,
-                                                    detection_id=detection_id,
+                                                should_greet_unknown, unknown_uuid = process_unknown_face(
+                                                    embedding=embedding,
+                                                    face_image=face_crop,
                                                 )
+                                                if should_greet_unknown:
+                                                    if trigger_voice_greeting_unknown(unknown_uuid):
+                                                        mark_greeted_in_slot(unknown_uuid)
                                             else:
-                                                trigger_voice_greeting_unknown(detection_id)
+                                                fallback_id = f"unknown_{uuid.uuid4().hex[:12]}"
+                                                trigger_voice_greeting_unknown(fallback_id)
                                     except Exception as _e:
                                         logger.debug(f"Voice greeting skipped: {_e}")
                                     
@@ -2041,6 +2157,7 @@ def camera_stream():
                         font_scale,
                         (255, 255, 255),
                         font_thickness,
+                        cv2.LINE_AA,
                     )
 
                 # Add status overlay with performance info
@@ -4034,6 +4151,47 @@ def test_visitor_greeting():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
+
+@app.route('/api/captions/current', methods=['GET'])
+def get_current_caption():
+    """Return the latest caption information."""
+    return jsonify(current_caption)
+
+
+@app.route('/api/captions/test', methods=['POST'])
+def test_caption():
+    """Manually trigger a caption event (for debugging)."""
+    data = request.get_json(force=True) or {}
+    text = data.get('text') or 'Test caption message'
+    duration = float(data.get('duration') or 8)
+    send_caption_event(text, caption_type=data.get('type', 'test'), duration=duration)
+    return jsonify({"status": "success"})
+
+
+@app.route('/api/captions/stream')
+def captions_stream():
+    """Server-Sent Events endpoint for live caption updates."""
+
+    def event_stream():
+        # Initial connection acknowledgement
+        yield f"data: {json.dumps({'type': 'connected'})}\n\n"
+
+        # Send current caption if available
+        if current_caption.get('text'):
+            yield f"data: {json.dumps(current_caption)}\n\n"
+
+        while True:
+            data = caption_queue.get()
+            yield f"data: {json.dumps(data)}\n\n"
+
+    headers = {
+        'Cache-Control': 'no-cache',
+        'X-Accel-Buffering': 'no',
+        'Connection': 'keep-alive',
+    }
+    return Response(stream_with_context(event_stream()), mimetype='text/event-stream', headers=headers)
+
+
 @app.get('/api/visitor/info/<visitor_id>')
 def get_visitor_info(visitor_id):
     """Get detailed greeting information for a visitor."""
@@ -4102,25 +4260,14 @@ if __name__ == '__main__':
     print("   - POST /api/process    : Smart Media Processing")
     print()
     print("🚀 AMAZING NEW FEATURES:")
-    print("   - POST /api/batch-process    : Batch File Processing")
     print("   - POST /api/camera/start     : Real-time Camera Feed")
     print("   - GET  /api/analytics        : Advanced Analytics")
     print("   - GET  /api/performance      : Performance Monitoring")
     print("   - POST /api/cleanup          : Smart File Cleanup")
-    print("   - POST /api/export           : Data Export & Backup")
     print("   - GET  /api/security-status  : Security Overview")
     print("   - POST /api/video-enhance    : Video Enhancement")
     print("   - GET  /api/face-database    : Database Management")
     print("   - POST /api/optimize-settings: Smart Optimization")
-    print()
-    print("🎤 TWO-WAY CONVERSATION SYSTEM:")
-    print("   - POST /api/conversation/start         : Start dialogue")
-    print("   - POST /api/conversation/process-speech: Process user speech")
-    print("   - GET  /api/conversation/state/<id>   : Get dialogue state")
-    print("   - POST /api/conversation/end/<id>      : End conversation")
-    print("   - POST /api/voice/command              : Execute voice command")
-    print("   - GET  /api/voice/commands             : List commands")
-    print("   - GET  /api/conversation/stats         : Conversation stats")
     print("="*80)
     
     current_model = get_current_model()

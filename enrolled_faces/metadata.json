@@ -1,23 +1,23 @@
 {
   "002": {
     "enrolled_date": "2025-10-03T14:06:22.282598",
-    "times_recognized": 471,
+    "times_recognized": 482,
     "confidence_threshold": 0.8,
     "name": "Yash Amrutkar",
     "last_updated": "2025-10-03T14:06:22.282627",
-    "last_recognized": "2025-11-06T16:24:20.707067"
+    "last_recognized": "2025-11-10T18:50:00.476071"
   },
   "003": {
     "enrolled_date": "2025-10-03T14:17:07.163866",
-    "times_recognized": 53,
+    "times_recognized": 54,
     "confidence_threshold": 0.8,
     "name": "Kunal Mane",
     "last_updated": "2025-10-03T14:17:07.163889",
-    "last_recognized": "2025-11-06T15:03:19.650042"
+    "last_recognized": "2025-11-10T16:28:48.823351"
   },
   "004": {
     "enrolled_date": "2025-11-06T15:19:52.124418",
-    "times_recognized": 17,
+    "times_recognized": 24,
     "confidence_threshold": 0.8,
     "name": "Prabhuraj Dhondge",
     "person_type": "employee",
@@ -36,11 +36,11 @@
     ],
     "work_schedule": "morning",
     "last_updated": "2025-11-06T16:07:41.069820",
-    "last_recognized": "2025-11-06T15:34:50.496342"
+    "last_recognized": "2025-11-10T17:28:58.571486"
   },
   "001": {
     "enrolled_date": "2025-11-06T16:27:57.373796",
-    "times_recognized": 3,
+    "times_recognized": 294,
     "confidence_threshold": 0.8,
     "name": "Shubham Kamble",
     "person_type": "employee",
@@ -57,6 +57,6 @@
     ],
     "work_schedule": "morning",
     "last_updated": "2025-11-06T16:27:57.373843",
-    "last_recognized": "2025-11-06T16:28:26.476916"
+    "last_recognized": "2025-11-11T16:12:28.456287"
   }
 }

@@ -1,4 +1,4 @@
-# Python
+# Python artifacts
 __pycache__/
 *.py[cod]
 *$py.class
@@ -21,27 +21,30 @@ wheels/
 *.egg
 MANIFEST
 
-# Virtual Environment
+# Virtual environments
 venv/
+.venv/
 env/
 ENV/
 env.bak/
 venv.bak/
 
-# IDE
+# IDE / OS
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 .DS_Store
+Thumbs.db
+.directory
 
-# Environment variables
+# Environment configs
 .env
 .env.local
 .env.*.local
 
-# Database files
+# Databases / persistence
 *.db
 *.sqlite
 *.sqlite3
@@ -52,26 +55,25 @@ pronunciations.db
 *.log
 logs/
 
-# Face recognition data (sensitive)
+# Sensitive face data
 enrolled_faces/*.jpg
 enrolled_faces/*.jpeg
 enrolled_faces/*.png
 enrolled_faces/metadata.json.bak.*
-# Keep metadata.json structure but not actual data
-# enrolled_faces/metadata.json
+# keep metadata.json tracked manually if required
 
-# Model files (large)
+# Model weights
 Models/Face_Models/*.pt
 Models/Face_Models/*.pth
 Models/Face_Models/*.onnx
 
-# Generated outputs
+# Generated media
 outputs/voice/**/*.mp3
 outputs/voice/**/*.wav
 outputs/**/*.mp4
 outputs/**/*.avi
 
-# Uploaded files
+# Uploads
 uploads/*
 !uploads/.gitkeep
 
@@ -80,50 +82,44 @@ voice_samples/**/*.wav
 voice_samples/**/*.mp3
 
 # Runtime data
-data/*.json
-data/*.db
 visitor_tracking.json
 visitor_tracking_timeslot.json
-*.json.bak.*
+data/*.json
+data/*.db
+visitor_tracking/**/*.json
+
+# Backups
+backups/**
+!backups/.gitkeep
 
 # Temporary files
 *.tmp
 *.temp
 *.bak
+*.backup
 *.cache
+*.json.bak.*
 
-# OS files
-Thumbs.db
-.DS_Store
-.directory
-
-# Jupyter Notebooks
+# Jupyter
 .ipynb_checkpoints
 
-# pytest
+# Testing / coverage
 .pytest_cache/
 .coverage
 htmlcov/
 
-# mypy
+# Type checkers
 .mypy_cache/
 .dmypy.json
 dmypy.json
-
-# Pyre type checker
 .pyre/
 
-# Photos directory (may contain sensitive employee photos)
+# Photos
 Photos/*
 !Photos/.gitkeep
-
-# Stark logo (keep if needed, but can be regenerated)
-# stark_logo/*
 
 # Scripts output
 *.sh.log
 
-# Backup files
-*.bak
-*.backup
-*~
+# Misc
+stark_logo/**
