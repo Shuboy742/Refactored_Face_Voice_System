@@ -368,8 +368,6 @@ SESSION_TIMEOUT = 5  # seconds
 # Track unknown face detection for 4-second confirmation
 unknown_face_first_seen: dict[str, float] = {}  # {detection_id: first_detection_time}
 UNKNOWN_CONFIRMATION_DELAY = 4  # seconds - wait before greeting unknown
-UNKNOWN_COOLDOWN_SECONDS = 900  # seconds between greetings for same unknown
-last_unknown_greet_time: dict[str, float] = {}
 
 # Caption streaming (Server-Sent Events)
 caption_queue: "queue.Queue[dict]" = queue.Queue()
@@ -525,17 +523,6 @@ def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor") -> boo
         visitor_id = detection_id
         last_detection_time[visitor_id] = now
 
-        last_greet = last_unknown_greet_time.get(visitor_id)
-        if last_greet is not None and (now - last_greet) < UNKNOWN_COOLDOWN_SECONDS:
-            logger.info(
-                "⏭️ Unknown visitor %s skipped - cooldown %.1fs remaining",
-                visitor_id,
-                UNKNOWN_COOLDOWN_SECONDS - (now - last_greet),
-            )
-            if detection_id in unknown_face_first_seen:
-                del unknown_face_first_seen[detection_id]
-            return False
-
         if not visitor_tracker.should_greet(visitor_id):
             logger.debug(
                 "⏭️ Unknown visitor %s skipped - already greeted or active session",
@@ -562,7 +549,6 @@ def trigger_voice_greeting_unknown(detection_id: str = "unknown_visitor") -> boo
         play_captioned_audio(greeting_text, caption_type="unknown")
 
         visitor_tracker.start_session(visitor_id)
-        last_unknown_greet_time[visitor_id] = now
         if detection_id in unknown_face_first_seen:
             del unknown_face_first_seen[detection_id]
         return True

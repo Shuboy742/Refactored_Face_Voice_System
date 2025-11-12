@@ -2921,11 +2921,24 @@
 
             captionEventSource.onopen = function () {
                 console.log('✅ Caption stream connected');
+                fetch('/api/captions/current')
+                    .then(resp => resp.ok ? resp.json() : null)
+                    .then(data => {
+                        if (data && data.text) {
+                            const duration = typeof data.duration === 'number' ? data.duration : 8;
+                            showTemporarySpeech(data.text, duration);
+                        }
+                    })
+                    .catch(err => console.warn('Caption sync failed:', err));
             };
 
             captionEventSource.onmessage = function (event) {
                 try {
                     const data = JSON.parse(event.data);
+
+                    if (data.type === 'connected') {
+                        return;
+                    }
 
                     if (data.type === 'caption' || data.type === 'greeting' || data.type === 'employee' || data.type === 'unknown' || data.type === 'test') {
                         const duration = typeof data.duration === 'number' ? data.duration : 8;

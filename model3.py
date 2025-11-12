@@ -516,7 +516,7 @@ class FaceRecognitionModel:
                 metadata = best_match.get('metadata', {})
                 
                 # Recognition thresholds (tuned for glasses and borderline cases)
-                recognition_threshold = 0.60  # was 0.65
+                recognition_threshold = 0.65  # was 0.60
                 
                 # Minimum margin between 1st and 2nd match
                 margin_threshold = 0.08  # was 0.10
