@@ -239,28 +239,32 @@ Open `http://localhost:5000`. Controls include:
 ## 📁 File Structure
 
 ```
-Simple_Greet_VoiceAgent/
+EdgeTTSNeerja_FaceYOLO_System/
 ├── app.py                        # Flask app & orchestration
 ├── model3.py                     # YOLO + FaceNet pipeline
-├── voice_service.py              # Edge TTS / gTTS helper
-├── visitor_tracker.py            # Time-slot tracking for employees
-├── smart_camera_and_unknown_tracker.py  # Camera auto-pick + unknown logic
+├── smart_camera_and_unknown_tracker.py  # Camera auto-pick + unknown tracking logic
+├── services/
+│   ├── face_detection/
+│   ├── face_recognition/
+│   ├── greeting_logic/           # Slot-aware greeting decisions
+│   ├── greeting_slots.py         # Helpers for greeting_tracking.json
+│   └── text_to_speech/           # Edge TTS + gTTS providers
+├── examples/
+│   ├── standalone_detection.py   # YOLO detection quick test
+│   ├── standalone_recognition.py # Pinecone recognition test
+│   └── standalone_tts.py         # Edge/gTTS synthesis test
 ├── scripts/
-│   ├── midnight_reset.py         # Consolidated midnight automation
-│   └── probe_cameras.py          # Camera probing helper
+│   └── midnight_reset.py         # Daily maintenance (tracking reset + voice cleanup)
 ├── data/
-│   ├── unknown_faces/            # Unknown snapshots + metadata
-│   └── unknown_tracking.json     # Daily unknown greeting state
-├── enrolled_faces/               # Employee images + metadata.json
+│   ├── greeting_tracking.json    # Per-slot greeting history (known + unknown)
+│   ├── unknown_tracking.json     # Legacy cache (still read by tracker)
+│   └── unknown_faces/            # Stored snapshots & metadata
 ├── outputs/voice/                # Generated greeting audio
-├── logs/                         # Application & cleanup logs
-├── backups/midnight_cleanup/     # JSON backups created nightly
-├── frontend/face_recognition_advanced.html # Web dashboard
+├── enrolled_faces/               # Employee training images + metadata.json
 ├── requirements.txt
 └── README.md
 ```
-
-Old helper scripts (`cleanup_voice_cache.py`, `setup_auto_cleanup.sh`) now live inside `scripts/midnight_reset.py`.
+Legacy helpers `visitor_tracker.py` and `voice_service.py` remain for reference but are no longer used by the running application.
 
 ---
 
@@ -321,8 +325,12 @@ The script will:
 
 ### Voice not playing
 
-- Test Edge TTS: `python3 scripts/test_voice.py`.
-- Ensure speakers set as default (`pactl list short sinks`).
+- Test Edge TTS directly:
+  ```bash
+  python3 -m examples.standalone_tts "Hello, welcome to Stark Digital" --voice en-IN-NeerjaNeural --play
+  ```
+- Ensure `EDGE_TTS_VOICE` is set in the shell before launching `python3 app.py`.
+- Check `outputs/voice/` for fresh MP3s after each greeting.
 
 ### SSE captions not showing
 
@@ -333,10 +341,10 @@ The script will:
 
 ## 💡 Development Notes
 
-- Unknown slot gating now lives in `smart_camera_and_unknown_tracker.py`; each UUID is greeted once per time slot per day.
-- Smart tracker keeps a short-term “recent unknown” cache (10 seconds) to reuse UUIDs frame-to-frame.
-- Capture lock prevents additional photos for a UUID within the same slot; new slots trigger fresh capture by design.
-- To experiment with slot-based cooldown instead of timed cooldown, update `process_unknown_face()` / `mark_greeted_in_slot()` (planned enhancement).
+- Unknown slot gating now lives in `services/greeting_logic/__init__.py` with helpers from `services/greeting_slots.py`; each UUID is greeted once per time slot per day.
+- Smart tracker persists daily state in `data/greeting_tracking.json`; `scripts/midnight_reset.py` clears it.
+- Capture lock prevents additional photos per UUID/slot; new slots trigger a fresh capture.
+- Example helpers live under `examples/` (detection, recognition, TTS) for quick sanity checks.
 
 Testing helpers:
 

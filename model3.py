@@ -11,22 +11,10 @@ from pathlib import Path
 import tempfile
 import shutil
 
-# Configure torch serialization for YOLO model compatibility
-import warnings
-warnings.filterwarnings("ignore", category=FutureWarning)
+from tqdm import tqdm
 
-try:
-    from facenet_pytorch import InceptionResnetV1
-    from ultralytics import YOLO
-    from pinecone import Pinecone, ServerlessSpec
-    import torchvision.transforms as transforms
-    from PIL import Image
-    from tqdm import tqdm
-except ImportError as e:
-    logging.error(f"Missing required package: {e}")
-    print(f"Please install missing package: {e}")
-    print("Run: pip install -r requirements.txt")
-    raise
+from services.face_detection import FaceDetectionService
+from services.face_recognition import FaceRecognitionConfig, FaceRecognitionService
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -59,212 +47,70 @@ class FaceRecognitionModel:
         
         logger.info(f"Using device: {self.device}")
         
-        # Initialize Pinecone
-        self.pc = Pinecone(api_key=pinecone_api_key)
-        self.INDEX_NAME = "face-recognition-index"
-        self.EMBEDDING_DIM = 512
-        self.threshold = 0.55  # Lowered threshold for better recognition like model4.py
         self.feature_extractor_type = "facenet"  # For compatibility with app.py
-        
-        self._setup_pinecone()
-        self._load_models()
-        self._setup_transforms()
-    
-    def _setup_pinecone(self):
-        """Setup Pinecone index"""
+
         try:
-            # Create index if it doesn't exist
-            existing_indexes = [index.name for index in self.pc.list_indexes()]
-            
-            if self.INDEX_NAME not in existing_indexes:
-                self.pc.create_index(
-                    name=self.INDEX_NAME,
-                    dimension=self.EMBEDDING_DIM,
-                    metric="cosine",
-                    spec=ServerlessSpec(cloud="aws", region="us-east-1")
-                )
-                logger.info(f"Created Pinecone index: {self.INDEX_NAME}")
-            
-            self.index = self.pc.Index(self.INDEX_NAME)
-            logger.info("Connected to Pinecone index")
-        except Exception as e:
-            logger.error(f"Failed to setup Pinecone: {e}")
+            self.recognition_config = FaceRecognitionConfig(
+                pinecone_api_key=pinecone_api_key,
+                pinecone_environment=pinecone_env,
+                enable_gpu=self.device.type == "cuda",
+            )
+            self.recognition_service = FaceRecognitionService(config=self.recognition_config)
+            self.database = self.recognition_service.database
+            self.index = self.database.index if self.database.is_available else None
+            self.INDEX_NAME = self.recognition_config.index_name
+            self.EMBEDDING_DIM = self.recognition_config.embedding_dim
+            self.threshold = self.recognition_config.recognition_threshold
+            logger.info(f"✅ Face recognition service initialized")
+        except Exception as exc:
+            logger.error(f"Failed to initialise face recognition service: {exc}")
             raise
-    
-    def _load_models(self):
-        """Load face detection and recognition models"""
+
         try:
-            logger.info("Loading face recognition models...")
-            
-            # Face recognition model (FaceNet)
-            self.facenet_model = InceptionResnetV1(
-                pretrained='vggface2'
-            ).eval().to(self.device)
-            
-            # Face detection model (YOLO8n).pt
-            yolo_model_path = r"/home/stark/Desktop/Simple_Greet_VoiceAgent/Models/Face_Models/Face_Detect_best.pt"
-            if not os.path.exists(yolo_model_path):
-                raise FileNotFoundError(f"YOLO model not found at: {yolo_model_path}")
-            
-            # Load YOLO model with compatibility settings for older model files
-            try:
-                # First try normal loading
-                self.yolo_model = YOLO(yolo_model_path)
-                logger.info("✅ YOLO model loaded successfully (normal mode)")
-            except Exception as e:
-                logger.warning(f"⚠️ Normal YOLO loading failed: {e}")
-                try:
-                    # Try with warning suppression for compatibility
-                    with warnings.catch_warnings():
-                        warnings.simplefilter("ignore")
-                        # Temporarily modify torch loading behavior
-                        old_load = torch.load
-                        def safe_load(*args, **kwargs):
-                            kwargs['weights_only'] = False
-                            return old_load(*args, **kwargs)
-                        torch.load = safe_load
-                        
-                        self.yolo_model = YOLO(yolo_model_path)
-                        
-                        # Restore original torch.load
-                        torch.load = old_load
-                        logger.info("✅ YOLO model loaded successfully (compatibility mode)")
-                except Exception as e2:
-                    logger.error(f"❌ Failed to load YOLO model: {e2}")
-                    # Fallback to a basic face detection using OpenCV
-                    logger.warning("⚠️ Falling back to OpenCV face detection")
-                    self.yolo_model = None
-                    self.face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
-            
-            if self.yolo_model and torch.cuda.is_available():
-                try:
-                    self.yolo_model.to(self.device)
-                    logger.info("✅ YOLO model moved to GPU")
-                except:
-                    logger.warning("⚠️ Could not move YOLO model to GPU, using CPU")
-            
-            logger.info(f"✅ Face detection model initialized")
-            
-            # Optimize for GPU if available
-            if torch.cuda.is_available():
-                # Enable optimizations for GPU
-                torch.backends.cudnn.benchmark = True
-                torch.backends.cudnn.deterministic = False
-                
-                # Warm up the GPU
-                logger.info("Warming up GPU...")
-                dummy_input = torch.randn(1, 3, 160, 160).to(self.device)
-                with torch.no_grad():
-                    _ = self.facenet_model(dummy_input)
-                logger.info("✅ GPU warmed up successfully")
-            
-            logger.info("✅ Models loaded successfully")
-            
-        except Exception as e:
-            logger.error(f"❌ Failed to load models: {e}")
+            self.face_detector = FaceDetectionService(
+                {
+                    "use_gpu": self.device.type == "cuda",
+                }
+            )
+            logger.info(f"✅ Face detection service initialized")
+        except Exception as exc:
+            logger.error(f"Failed to initialise face detection service: {exc}")
             raise
-    
-    
-    def _setup_transforms(self):
-        """Setup image preprocessing transforms"""
-        self.preprocess = transforms.Compose([
-            transforms.Resize((160, 160)),
-            transforms.ToTensor(),
-            transforms.Normalize([0.5] * 3, [0.5] * 3)
-        ])
     
     def detect_faces(self, image: np.ndarray, confidence_threshold: float = 0.3, fast_mode: bool = False) -> Optional[np.ndarray]:
         """
-        Detect faces using YOLO model or OpenCV fallback with improved accuracy
-        
+        Detect faces using the standalone FaceDetectionService.
+
         Args:
             image: Input image as numpy array (BGR format)
-            confidence_threshold: Minimum confidence for face detection (lowered for better recall)
-            fast_mode: If True, use faster settings for real-time streaming (default: False)
-            
+            confidence_threshold: Minimum confidence for face detection (default: 0.3)
+            fast_mode: If True, use faster settings for real-time streaming
+
         Returns:
             Array of bounding boxes in format [x1, y1, x2, y2] or None if no faces
         """
+        if self.face_detector is None:
+            logger.error("Face detection service is not initialized")
+            return None
+
         try:
-            if self.yolo_model is not None:
-                # Use YOLO model with optimized parameters for speed vs accuracy
-                # Fast mode for real-time streaming, slower mode for image/video processing
-                if fast_mode:
-                    # REAL-TIME MODE: Optimized for speed (for camera streaming)
-                    results = self.yolo_model(
-                        image, 
-                        conf=confidence_threshold,
-                        iou=0.45,  # NMS threshold
-                        verbose=False,
-                        imgsz=320,  # Smaller size for faster processing
-                        augment=False,  # Disable augmentation for speed
-                        agnostic_nms=False,
-                        max_det=10  # Max detections
-                    )
-                else:
-                    # HIGH ACCURACY MODE: For image/video file processing
-                    results = self.yolo_model(
-                        image, 
-                        conf=confidence_threshold,
-                        iou=0.45,  # Non-maximum suppression threshold
-                        verbose=False,
-                        imgsz=640,  # Larger size for better accuracy
-                        augment=False,  # Disabled for performance (augment is very slow)
-                        agnostic_nms=False,
-                        max_det=20  # More detections for accuracy
-                    )
-                
-                if not results or len(results) == 0:
-                    return None
-                
-                # Extract bounding boxes with improved filtering
-                boxes = []
-                for result in results:
-                    if result.boxes is not None and len(result.boxes) > 0:
-                        for box in result.boxes:
-                            # Get box coordinates in xyxy format
-                            x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-                            confidence = box.conf[0].cpu().numpy()
-                            
-                            # Calculate box area for filtering tiny detections
-                            box_width = x2 - x1
-                            box_height = y2 - y1
-                            box_area = box_width * box_height
-                            
-                            # Filter by confidence and minimum size
-                            if (confidence >= confidence_threshold and 
-                                box_width > 20 and box_height > 20 and 
-                                box_area > 400):  # Minimum face area
-                                boxes.append([x1, y1, x2, y2])
-                
-                return np.array(boxes) if boxes else None
+            result = self.face_detector.detect(
+                image,
+                fast_mode=fast_mode,
+                confidence_threshold=confidence_threshold,
+            )
+            faces = result.get("faces", [])
             
-            else:
-                # Fallback to OpenCV Haar Cascades with improved parameters
-                gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                
-                # Apply histogram equalization for better detection
-                gray = cv2.equalizeHist(gray)
-                
-                # Detect faces with multiple scale factors for better accuracy
-                faces = self.face_cascade.detectMultiScale(
-                    gray, 
-                    scaleFactor=1.05,  # Smaller scale factor for better detection
-                    minNeighbors=6,    # Higher neighbors for fewer false positives
-                    minSize=(30, 30),
-                    maxSize=(300, 300),
-                    flags=cv2.CASCADE_SCALE_IMAGE
-                )
-                
-                if len(faces) == 0:
-                    return None
-                
-                # Convert from (x, y, w, h) to (x1, y1, x2, y2) format
-                boxes = []
-                for (x, y, w, h) in faces:
-                    boxes.append([x, y, x + w, y + h])
-                
-                return np.array(boxes)
+            if not faces:
+                return None
+
+            # Convert from [x, y, w, h] to [x1, y1, x2, y2] format
+            boxes = []
+            for face in faces:
+                x, y, w, h = face["bbox"]
+                boxes.append([x, y, x + w, y + h])
+            
+            return np.array(boxes, dtype=np.float32)
             
         except Exception as e:
             logger.error(f"Error in face detection: {e}")
@@ -280,34 +126,7 @@ class FaceRecognitionModel:
         Returns:
             Face embedding or None if invalid
         """
-        try:
-            # Validate crop size
-            if face_bgr.shape[0] < 20 or face_bgr.shape[1] < 20:
-                return None
-            
-            # Convert BGR to RGB
-            face_rgb = cv2.cvtColor(face_bgr, cv2.COLOR_BGR2RGB)
-            face_pil = Image.fromarray(face_rgb)
-            
-            # Preprocess and get embedding
-            face_tensor = self.preprocess(face_pil).unsqueeze(0).to(self.device)
-            
-            with torch.no_grad():
-                embedding = self.facenet_model(face_tensor)
-                # Move to CPU immediately to free GPU memory
-                embedding = embedding.cpu().numpy()[0]
-            
-            # Clear GPU cache if using CUDA
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-            
-            return embedding
-        except Exception as e:
-            logger.error(f"Error getting embedding: {e}")
-            # Clear GPU cache on error too
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-            return None
+        return self.recognition_service.get_embedding(face_bgr)
     
     def enroll_face(self, image_path: str, face_id: str, name: str, additional_metadata: dict = None) -> bool:
         """
@@ -330,7 +149,7 @@ class FaceRecognitionModel:
                 return False
             
             # Detect faces using YOLO with improved accuracy
-            boxes = self.detect_faces(img, confidence_threshold=0.3)
+            boxes = self.detect_faces(img, confidence_threshold=0.3, fast_mode=False)
             if boxes is None or len(boxes) == 0:
                 logger.error(f"No faces detected in {image_path}")
                 return False
@@ -352,28 +171,42 @@ class FaceRecognitionModel:
             embedding = self.get_embedding(face_crop)
             
             if embedding is not None:
+                default_threshold = self.recognition_service.config.recognition_threshold
+                confidence_threshold = default_threshold
+                if additional_metadata and "confidence_threshold" in additional_metadata:
+                    try:
+                        confidence_threshold = float(additional_metadata["confidence_threshold"])
+                    except (TypeError, ValueError):
+                        logger.warning(
+                            "Invalid confidence_threshold for face %s; using default %.2f",
+                            face_id,
+                            default_threshold,
+                        )
+                        confidence_threshold = default_threshold
+
                 # Prepare metadata
                 metadata = {
                     "name": name, 
                     "image_path": image_path,
-                    "face_id": face_id
+                    "face_id": face_id,
+                    "confidence_threshold": confidence_threshold,
                 }
                 
                 # Add additional metadata if provided
                 if additional_metadata:
                     metadata.update(additional_metadata)
+                    metadata["confidence_threshold"] = confidence_threshold
                 
-                # Store in Pinecone
-                self.index.upsert(vectors=[(
-                    face_id, 
-                    embedding.tolist(), 
-                    metadata
-                )])
+                metadata_for_save = dict(additional_metadata or {})
+                metadata_for_save["confidence_threshold"] = confidence_threshold
+                
+                # Store in vector database
+                self.recognition_service.enroll_embedding(face_id, embedding, metadata)
                 
                 # Save face image for frontend display
-                self.save_face_image(face_id, face_crop, name)
+                self.save_face_image(face_id, face_crop, name, metadata_for_save)
                 
-                logger.info(f"Enrolled {name} with ID {face_id}")
+                logger.info(f"✅ Enrolled {name} with ID {face_id}")
                 return True
             else:
                 logger.error("Failed to get embedding for face")
@@ -413,7 +246,7 @@ class FaceRecognitionModel:
                     continue
                 
                 # Detect faces using YOLO
-                boxes = self.detect_faces(img, confidence_threshold=0.3)
+                boxes = self.detect_faces(img, confidence_threshold=0.3, fast_mode=False)
                 if boxes is None or len(boxes) == 0:
                     logger.warning(f"No faces detected in {image_path}")
                     continue
@@ -448,30 +281,44 @@ class FaceRecognitionModel:
             # Calculate average embedding for better representation
             avg_embedding = np.mean(all_embeddings, axis=0)
             
+            default_threshold = self.recognition_service.config.recognition_threshold
+            confidence_threshold = default_threshold
+            if additional_metadata and "confidence_threshold" in additional_metadata:
+                try:
+                    confidence_threshold = float(additional_metadata["confidence_threshold"])
+                except (TypeError, ValueError):
+                    logger.warning(
+                        "Invalid confidence_threshold for face %s; using default %.2f",
+                        face_id,
+                        default_threshold,
+                    )
+                    confidence_threshold = default_threshold
+
             # Prepare metadata
             metadata = {
                 "name": name, 
                 "face_id": face_id,
                 "image_count": len(successful_images),
-                "successful_images": successful_images
+                "successful_images": successful_images,
+                "confidence_threshold": confidence_threshold,
             }
             
             # Add additional metadata if provided
             if additional_metadata:
                 metadata.update(additional_metadata)
+                metadata["confidence_threshold"] = confidence_threshold
             
-            # Store in Pinecone with the average embedding
-            self.index.upsert(vectors=[(
-                face_id, 
-                avg_embedding.tolist(), 
-                metadata
-            )])
+            metadata_for_save = dict(additional_metadata or {})
+            metadata_for_save["confidence_threshold"] = confidence_threshold
+            
+            # Store in vector database with the average embedding
+            self.recognition_service.enroll_embedding(face_id, avg_embedding, metadata)
             
             # Save the best face image (first successful one) for display
             if successful_images:
                 best_img = cv2.imread(successful_images[0])
                 if best_img is not None:
-                    boxes = self.detect_faces(best_img, confidence_threshold=0.3)
+                    boxes = self.detect_faces(best_img, confidence_threshold=0.3, fast_mode=False)
                     if boxes is not None and len(boxes) > 0:
                         box = boxes[0]
                         x1, y1, x2, y2 = map(int, box)
@@ -483,7 +330,7 @@ class FaceRecognitionModel:
                         x2 = min(w, x2 + pad)
                         y2 = min(h, y2 + pad)
                         face_crop = best_img[y1:y2, x1:x2]
-                        self.save_face_image(face_id, face_crop, name, additional_metadata)
+                        self.save_face_image(face_id, face_crop, name, metadata_for_save)
             
             logger.info(f"✅ Enrolled {name} with ID {face_id} using {len(successful_images)}/{len(image_paths)} images")
             return True
@@ -503,57 +350,20 @@ class FaceRecognitionModel:
             Tuple of (recognized_name, confidence_score, face_id)
         """
         try:
-            # Query Pinecone with enhanced parameters for better accuracy
-            query_result = self.index.query(
-                vector=face_embedding.tolist(), 
-                top_k=3,  # Get top 3 matches for better analysis
-                include_metadata=True
-            )
+            result = self.recognition_service.recognize_embedding(face_embedding)
             
-            if query_result['matches'] and len(query_result['matches']) > 0:
-                best_match = query_result['matches'][0]
-                score = best_match['score']
-                metadata = best_match.get('metadata', {})
+            if result["match_source"] == "database" and result["person_id"] != "unknown":
+                face_id = result["person_id"]
+                name = result.get("name") or "Unknown"
+                confidence = float(result.get("confidence", 0.0))
                 
-                # Recognition thresholds (tuned for glasses and borderline cases)
-                recognition_threshold = 0.65  # was 0.60
+                # Update recognition count
+                self.update_recognition_count(face_id)
                 
-                # Minimum margin between 1st and 2nd match
-                margin_threshold = 0.08  # was 0.10
-                has_clear_winner = True
-                
-                if len(query_result['matches']) > 1:
-                    second_match = query_result['matches'][1]
-                    score_margin = score - second_match['score']
-                    
-                    if score_margin < margin_threshold:
-                        has_clear_winner = False
-                        logger.warning(f"⚠️ Ambiguous match - insufficient margin between candidates:")
-                        logger.warning(f"   1st: {metadata.get('name', 'Unknown')} (score: {score:.3f})")
-                        logger.warning(f"   2nd: {second_match.get('metadata', {}).get('name', 'Unknown')} (score: {second_match['score']:.3f})")
-                        logger.warning(f"   Margin: {score_margin:.3f} < {margin_threshold}")
-                
-                # Per-person low threshold for Prabhuraj (glasses)
-                person_name = metadata.get('name', "Unknown").lower()
-                person_threshold = recognition_threshold
-                if 'prabhuraj' in person_name:
-                    person_threshold = 0.58
+                logger.info(f"✅ Recognized: {name} (score: {confidence:.3f})")
+                return name, confidence, face_id
 
-                if score > person_threshold and has_clear_winner:
-                    name = metadata.get('name', "Unknown")
-                    # Update recognition count
-                    face_id = best_match['id']
-                    self.update_recognition_count(face_id)
-                    
-                    logger.info(f"✅ Recognized: {name} (score: {score:.3f}, margin: {score_margin if len(query_result['matches']) > 1 else 'N/A'})")
-                    return name, score, face_id
-                else:
-                    if not has_clear_winner:
-                        logger.info(f"⚠️ Ambiguous match - multiple similar candidates (margin: {score_margin:.3f} < {margin_threshold})")
-                    else:
-                        logger.info(f"⚠️ Low confidence match: {score:.3f} < {recognition_threshold}")
-            
-            logger.info(f"❌ No match found or insufficient confidence")
+            logger.info("❌ No match found or insufficient confidence")
             return "Unknown", 0.0, None
             
         except Exception as e:
@@ -665,8 +475,8 @@ class FaceRecognitionModel:
                         # Resize frame for faster processing
                         small_frame = cv2.resize(frame, (process_width, process_height))
                         
-                        # Detect faces using YOLO on smaller frame with improved accuracy
-                        boxes = self.detect_faces(small_frame, confidence_threshold=0.3)
+                        # Detect faces using YOLO on smaller frame
+                        boxes = self.detect_faces(small_frame, confidence_threshold=0.3, fast_mode=True)
                         
                         # Scale boxes back to original size
                         current_detections = []
@@ -695,7 +505,8 @@ class FaceRecognitionModel:
                                 
                                 if embedding is not None:
                                     faces_detected_total += 1
-                                    name, score = self.recognize_face(embedding)
+                                    # FIX: Unpack all 3 return values
+                                    name, score, face_id = self.recognize_face(embedding)
                                     
                                     if name != "Unknown":
                                         recognized_faces.add(name)
@@ -768,7 +579,7 @@ class FaceRecognitionModel:
                 'total_frames': frame_count,
                 'processed_frames': processed_count,
                 'faces_detected': faces_detected_total,
-                'unique_people': len(recognized_faces),  # Keep for API compatibility
+                'unique_people': len(recognized_faces),
                 'recognized_names': list(recognized_faces),
                 'optimization': f"Processed every {skip_frames} frames at {resize_factor*100}% size"
             }
@@ -799,10 +610,10 @@ class FaceRecognitionModel:
             
             faces_detected = 0
             recognized_faces = set()
-            greeting_results = []  # Store greeting results for each recognized face
+            greeting_results = []
             
             # Detect faces using YOLO with improved accuracy
-            boxes = self.detect_faces(img, confidence_threshold=0.3)
+            boxes = self.detect_faces(img, confidence_threshold=0.3, fast_mode=False)
             
             if boxes is not None:
                 for box in boxes:
@@ -822,6 +633,7 @@ class FaceRecognitionModel:
                     
                     if embedding is not None:
                         faces_detected += 1
+                        # FIX: Unpack all 3 return values
                         name, score, face_id = self.recognize_face(embedding)
                         
                         # Detect emotion for the face
@@ -873,13 +685,12 @@ class FaceRecognitionModel:
             if recognized_faces:
                 logger.info(f"👥 Recognized faces: {', '.join(recognized_faces)}")
             
-            # Include greeting results in the response
             stats = {
                 'faces_detected': faces_detected,
-                'unique_people': len(recognized_faces),  # Keep for API compatibility
+                'unique_people': len(recognized_faces),
                 'people_recognized': len(recognized_faces),
                 'recognized_names': list(recognized_faces),
-                'greetings': greeting_results  # Add greeting information
+                'greetings': greeting_results
             }
             
             return output_path, stats
@@ -917,14 +728,14 @@ class FaceRecognitionModel:
             for img_file in faces_dir.glob("*.jpg"):
                 face_id = img_file.stem
                 
-                # Try to get additional metadata from Pinecone
-                pinecone_metadata = {}
+                # Try to get additional metadata from the vector database
+                pinecone_metadata: Dict[str, Any] = {}
                 try:
-                    query_result = self.index.query(id=face_id, top_k=1, include_metadata=True)
-                    if query_result.matches:
-                        pinecone_metadata = query_result.matches[0].metadata
-                except:
-                    pass
+                    record = self.recognition_service.database.fetch(face_id)
+                    if record and record.get("metadata"):
+                        pinecone_metadata = record["metadata"]
+                except Exception as exc:
+                    logger.debug(f"Metadata fetch failed for {face_id}: {exc}")
                 
                 face_data = {
                     "id": face_id,
@@ -933,7 +744,6 @@ class FaceRecognitionModel:
                     "enrolled_date": metadata.get(face_id, {}).get("enrolled_date", pinecone_metadata.get("enrollment_date", "Unknown")),
                     "confidence_threshold": metadata.get(face_id, {}).get("confidence_threshold", 0.8),
                     "times_recognized": metadata.get(face_id, {}).get("times_recognized", 0),
-                    # Additional metadata from Pinecone
                     "person_type": pinecone_metadata.get("person_type", "Unknown"),
                     "employee_id": pinecone_metadata.get("employee_id", ""),
                     "position": pinecone_metadata.get("position", ""),
@@ -945,12 +755,12 @@ class FaceRecognitionModel:
                 faces_list.append(face_data)
             
             # Get index statistics
-            stats = self.index.describe_index_stats()
+            stats = self.recognition_service.database.describe()
             
             return {
                 "faces": faces_list,
                 "total_faces": len(faces_list),
-                "vector_count": stats.total_vector_count,
+                "vector_count": stats.get("total_vector_count", len(faces_list)),
                 "last_updated": datetime.now().isoformat()
             }
             
@@ -969,8 +779,8 @@ class FaceRecognitionModel:
             True if deletion successful, False otherwise
         """
         try:
-            # Delete from Pinecone index
-            self.index.delete(ids=[face_id])
+            # Delete from vector database
+            self.recognition_service.database.delete(face_id)
             
             # Delete image file and update metadata
             faces_dir = Path("enrolled_faces")
@@ -991,7 +801,7 @@ class FaceRecognitionModel:
                 except:
                     pass
             
-            logger.info(f"Deleted face with ID: {face_id}")
+            logger.info(f"✅ Deleted face with ID: {face_id}")
             return True
         except Exception as e:
             logger.error(f"Error deleting face: {e}")
@@ -1038,7 +848,7 @@ class FaceRecognitionModel:
             with open(metadata_file, 'w', encoding='utf-8') as f:
                 json.dump(metadata, f, indent=2)
             
-            logger.info(f"Updated metadata for face ID: {face_id}")
+            logger.info(f"✅ Updated metadata for face ID: {face_id}")
             return True
             
         except Exception as e:
@@ -1076,19 +886,19 @@ class FaceRecognitionModel:
                 except:
                     metadata = {}
             
+            default_threshold = self.recognition_service.config.recognition_threshold
             if face_id not in metadata:
                 metadata[face_id] = {
                     "enrolled_date": datetime.now().isoformat(),
                     "times_recognized": 0,
-                    "confidence_threshold": 0.8
+                    "confidence_threshold": default_threshold
                 }
             
             if name:
                 metadata[face_id]["name"] = name
             
-            # Add additional metadata fields for voice assistant and database sync
+            # Add additional metadata fields
             if additional_metadata:
-                # Map field names for database compatibility
                 field_mapping = {
                     'date_of_birth': 'dob',
                     'joining_date': 'jod',
@@ -1097,8 +907,7 @@ class FaceRecognitionModel:
                 }
                 
                 for key, value in additional_metadata.items():
-                    if value:  # Only add non-empty values
-                        # Use mapped field name if exists, otherwise use original
+                    if value:
                         mapped_key = field_mapping.get(key, key)
                         metadata[face_id][mapped_key] = value
             
@@ -1107,7 +916,7 @@ class FaceRecognitionModel:
             with open(metadata_file, 'w', encoding='utf-8') as f:
                 json.dump(metadata, f, indent=2)
             
-            logger.info(f"Saved face image and metadata for face ID: {face_id}")
+            logger.info(f"✅ Saved face image and metadata for: {face_id}")
             return True
             
         except Exception as e:
@@ -1115,37 +924,20 @@ class FaceRecognitionModel:
             return False
 
     def assess_face_quality(self, face_image: np.ndarray) -> Dict[str, Any]:
-        """
-        Assess the quality of a face image for better recognition
-        
-        Args:
-            face_image: Face image as numpy array
-            
-        Returns:
-            Dictionary with quality metrics
-        """
+        """Assess the quality of a face image for better recognition"""
         try:
             gray = cv2.cvtColor(face_image, cv2.COLOR_BGR2GRAY)
-            
-            # Calculate blur (Laplacian variance)
             blur_score = cv2.Laplacian(gray, cv2.CV_64F).var()
-            
-            # Calculate brightness
             brightness = np.mean(gray)
-            
-            # Calculate contrast (standard deviation)
             contrast = np.std(gray)
-            
-            # Calculate image resolution quality
             height, width = face_image.shape[:2]
             resolution_score = height * width
             
-            # Overall quality score (normalized)
             quality_score = (
-                min(blur_score / 100, 1.0) * 0.4 +  # Blur weight
-                min(abs(brightness - 128) / 128, 1.0) * 0.2 +  # Brightness weight
-                min(contrast / 50, 1.0) * 0.2 +  # Contrast weight
-                min(resolution_score / 10000, 1.0) * 0.2  # Resolution weight
+                min(blur_score / 100, 1.0) * 0.4 +
+                min(abs(brightness - 128) / 128, 1.0) * 0.2 +
+                min(contrast / 50, 1.0) * 0.2 +
+                min(resolution_score / 10000, 1.0) * 0.2
             )
             
             return {
@@ -1156,7 +948,6 @@ class FaceRecognitionModel:
                 'quality_score': float(quality_score),
                 'is_good_quality': quality_score > 0.6
             }
-            
         except Exception as e:
             logger.error(f"Error assessing face quality: {e}")
             return {
@@ -1169,25 +960,12 @@ class FaceRecognitionModel:
             }
 
     def get_face_landmarks(self, face_image: np.ndarray) -> Optional[np.ndarray]:
-        """
-        Extract facial landmarks for pose estimation
-        
-        Args:
-            face_image: Face image as numpy array
-            
-        Returns:
-            Facial landmarks array or None
-        """
+        """Extract facial landmarks for pose estimation"""
         try:
-            # This is a placeholder for facial landmark detection
-            # You can integrate dlib or mediapipe for better landmark detection
             gray = cv2.cvtColor(face_image, cv2.COLOR_BGR2GRAY)
-            
-            # For now, return basic face center and estimated landmarks
             h, w = gray.shape
             center_x, center_y = w // 2, h // 2
             
-            # Estimated landmark positions (eyes, nose, mouth)
             landmarks = np.array([
                 [center_x - w//4, center_y - h//4],  # Left eye
                 [center_x + w//4, center_y - h//4],  # Right eye
@@ -1197,37 +975,20 @@ class FaceRecognitionModel:
             ])
             
             return landmarks
-            
         except Exception as e:
             logger.error(f"Error extracting landmarks: {e}")
             return None
 
     def detect_face_attributes(self, face_image: np.ndarray) -> Dict[str, Any]:
-        """
-        Detect basic face attributes like estimated age, gender, emotion
-        
-        Args:
-            face_image: Face image as numpy array
-            
-        Returns:
-            Dictionary with estimated attributes
-        """
+        """Detect basic face attributes like estimated age, gender, emotion"""
         try:
-            # This is a basic implementation
-            # For production, integrate with specialized models
-            
             gray = cv2.cvtColor(face_image, cv2.COLOR_BGR2GRAY)
-            h, w = gray.shape
-            
-            # Basic heuristics (placeholder implementation)
             brightness = np.mean(gray)
             
-            # Estimate based on image characteristics
             estimated_age = "Unknown"
             estimated_gender = "Unknown"
             estimated_emotion = "Neutral"
             
-            # Simple brightness-based emotion estimation
             if brightness > 150:
                 estimated_emotion = "Happy"
             elif brightness < 100:
@@ -1237,9 +998,8 @@ class FaceRecognitionModel:
                 'estimated_age': estimated_age,
                 'estimated_gender': estimated_gender,
                 'estimated_emotion': estimated_emotion,
-                'confidence': 0.5  # Low confidence for basic implementation
+                'confidence': 0.5
             }
-            
         except Exception as e:
             logger.error(f"Error detecting face attributes: {e}")
             return {
@@ -1250,15 +1010,7 @@ class FaceRecognitionModel:
             }
 
     def update_recognition_count(self, face_id: str) -> bool:
-        """
-        Update the recognition count for a face
-        
-        Args:
-            face_id: Face ID to update
-            
-        Returns:
-            True if update successful, False otherwise
-        """
+        """Update the recognition count for a face"""
         try:
             faces_dir = Path("enrolled_faces")
             metadata_file = faces_dir / "metadata.json"
@@ -1266,7 +1018,6 @@ class FaceRecognitionModel:
             if not metadata_file.exists():
                 return False
             
-            # Load metadata
             metadata = {}
             try:
                 with open(metadata_file, 'r', encoding='utf-8') as f:
@@ -1275,18 +1026,15 @@ class FaceRecognitionModel:
                 return False
             
             if face_id in metadata:
-                # Increment recognition count
                 metadata[face_id]["times_recognized"] = metadata[face_id].get("times_recognized", 0) + 1
                 metadata[face_id]["last_recognized"] = datetime.now().isoformat()
                 
-                # Save updated metadata
                 with open(metadata_file, 'w', encoding='utf-8') as f:
                     json.dump(metadata, f, indent=2)
                 
                 return True
             
             return False
-            
         except Exception as e:
             logger.error(f"Error updating recognition count: {e}")
             return False

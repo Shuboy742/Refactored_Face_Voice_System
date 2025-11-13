@@ -1,62 +1,27 @@
 {
-  "002": {
-    "enrolled_date": "2025-10-03T14:06:22.282598",
-    "times_recognized": 482,
-    "confidence_threshold": 0.8,
-    "name": "Yash Amrutkar",
-    "last_updated": "2025-10-03T14:06:22.282627",
-    "last_recognized": "2025-11-10T18:50:00.476071"
-  },
-  "003": {
-    "enrolled_date": "2025-10-03T14:17:07.163866",
-    "times_recognized": 54,
-    "confidence_threshold": 0.8,
-    "name": "Kunal Mane",
-    "last_updated": "2025-10-03T14:17:07.163889",
-    "last_recognized": "2025-11-10T16:28:48.823351"
-  },
-  "004": {
-    "enrolled_date": "2025-11-06T15:19:52.124418",
-    "times_recognized": 24,
-    "confidence_threshold": 0.8,
-    "name": "Prabhuraj Dhondge",
-    "person_type": "employee",
-    "employee_id": "422",
-    "position": "AI Engineer",
-    "department": "Development",
-    "dob": "2002-04-16",
-    "jod": "2025-07-01",
-    "phone": "9022129855",
-    "enrollment_date": "2025-11-06T15:19:46.007756",
-    "image_count": 3,
-    "image_paths": [
-      "uploads/004_0_254eca27d1504fc3aba58969704295b4.jpg",
-      "uploads/004_1_ce0e61381904448197a424d72a8c1782.jpg",
-      "uploads/004_2_1369fb339ba24d568b09c8417ae09f0b.jpg"
-    ],
-    "work_schedule": "morning",
-    "last_updated": "2025-11-06T16:07:41.069820",
-    "last_recognized": "2025-11-10T17:28:58.571486"
-  },
   "001": {
-    "enrolled_date": "2025-11-06T16:27:57.373796",
-    "times_recognized": 311,
-    "confidence_threshold": 0.8,
+    "enrolled_date": "2025-11-13T22:15:14.032347",
+    "times_recognized": 51,
+    "confidence_threshold": 0.55,
     "name": "Shubham Kamble",
     "person_type": "employee",
     "employee_id": "420",
     "position": "AI Engineer",
     "department": "Development",
+    "dob": "2001-08-26",
+    "jod": "2025-07-01",
     "phone": "9370392907",
-    "enrollment_date": "2025-11-06T16:27:54.620124",
-    "image_count": 3,
+    "enrollment_date": "2025-11-13T22:15:07.254102",
+    "image_count": 5,
     "image_paths": [
-      "uploads/001_0_1a5fdc27d4804479bc56cf313857a92f.jpg",
-      "uploads/001_1_a4dc63cab32e4e75875534662103c7a1.jpeg",
-      "uploads/001_2_e66379b454e94d40ad1870811fb7f462.jpg"
+      "uploads/001_0_3af74e8cc96842908916359b413d683f.jpg",
+      "uploads/001_1_0c694be2fbb143e0a799da79a9e34daf.jpeg",
+      "uploads/001_2_32956f6777734714a3a317e7451aa705.jpg",
+      "uploads/001_3_439b9f4890c943549264e8ee4c5b3539.jpg",
+      "uploads/001_4_3faf1aee50044dfa9c958662c02ff7e9.jpg"
     ],
     "work_schedule": "morning",
-    "last_updated": "2025-11-06T16:27:57.373843",
-    "last_recognized": "2025-11-12T11:42:29.085935"
+    "last_updated": "2025-11-13T22:15:14.032388",
+    "last_recognized": "2025-11-13T23:20:51.904987"
   }
 }
