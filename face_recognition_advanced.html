@@ -1748,9 +1748,7 @@
         let selectedFilesArray = [];
         
         // Voice conversation variables
-        let isListening = false;
-        let recognition = null;
-        let currentUserId = null;
+        // Speech recognition and conversation variables removed - system uses one-way greetings only
 
         const DEFAULT_SPEECH_TEXT = "Namaste! I'm Jarvis, your AI assistant. Let me recognize you... 👋";
         let speechResetTimer = null;
@@ -1932,104 +1930,7 @@
             }, 5000);
         }
         
-        // Speech Recognition Functions
-        function initSpeechRecognition() {
-            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-                console.warn('Speech recognition not supported');
-                return false;
-            }
-            
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new SpeechRecognition();
-            recognition.continuous = false;
-            recognition.interimResults = false;
-            recognition.lang = 'en-US';
-            
-            recognition.onstart = () => {
-                console.log('🎤 Speech recognition started');
-                isListening = true;
-                updateVoiceStatus('listening');
-            };
-            
-            recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                console.log('🎤 Recognized:', transcript);
-                processVoiceInput(transcript);
-            };
-            
-            recognition.onerror = (event) => {
-                console.error('Speech recognition error:', event.error);
-                isListening = false;
-                updateVoiceStatus('error');
-            };
-            
-            recognition.onend = () => {
-                console.log('🎤 Speech recognition ended');
-                isListening = false;
-                updateVoiceStatus('ready');
-            };
-            
-            return true;
-        }
-        
-        function startListening() {
-            if (!recognition || isListening) return;
-            
-            try {
-                recognition.start();
-            } catch (error) {
-                console.error('Failed to start speech recognition:', error);
-            }
-        }
-        
-        function stopListening() {
-            if (recognition && isListening) {
-                recognition.stop();
-            }
-        }
-        
-        async function processVoiceInput(transcript) {
-            if (!currentUserId) return;
-            
-            try {
-                const response = await fetch('/api/voice/conversation', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        user_id: currentUserId,
-                        voice_text: transcript
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success && data.audio_url) {
-                    // Play the agent's response
-                    const audio = new Audio(data.audio_url);
-                    audio.onended = () => {
-                        // After response finishes, start listening again
-                        setTimeout(() => {
-                            if (currentUserId) {
-                                startListening();
-                            }
-                        }, 1000);
-                    };
-                    audio.play().catch(e => console.warn('Audio play failed:', e));
-                }
-            } catch (error) {
-                console.error('Error processing voice input:', error);
-            }
-        }
-        
-        function updateVoiceStatus(status) {
-            const statusElement = document.getElementById('voiceStatus');
-            if (statusElement) {
-                statusElement.textContent = `Voice Status: ${status.toUpperCase()}`;
-                statusElement.className = `voice-status voice-status-${status}`;
-            }
-        }
+        // Speech recognition and two-way conversation features removed - system uses one-way greetings only
         
         // Tab switching functionality
         function switchTab(tabName) {
@@ -2606,81 +2507,12 @@
                     
                     showMessage('✅ Camera started successfully! Face recognition is now active.', 'success');
                     
-                    // Start polling for voice greetings and run 1:1 voice flow (play → record → respond)
+                    // Start polling for voice greetings (one-way only - no conversation)
                     if (!window.__voicePoller) {
-                        // One-to-one conversation state
-                        window.__currentVoiceUserId = null;
-                        window.__isConversing = false;
-                        window.__mediaStream = null;
-                        window.__mediaRecorder = null;
-
-                        async function playAndWait(url) {
-                            return new Promise((resolve) => {
-                                const audio = new Audio(url);
-                                audio.addEventListener('ended', () => {
-                                    resolve();
-                                    // Start listening for "stark" wake word after greeting
-                                    if (typeof startListeningForWakeWord === 'function') {
-                                        setTimeout(() => {
-                                            console.log('👂 Say "STARK" to talk to me!');
-                                            startListeningForWakeWord();
-                                        }, 1000);
-                                    }
-                                }, { once: true });
-                                audio.addEventListener('error', resolve, { once: true });
-                                audio.play().catch(() => resolve());
-                            });
-                        }
-
-                        async function ensureMic() {
-                            if (window.__mediaStream) return window.__mediaStream;
-                            try {
-                                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                                window.__mediaStream = stream;
-                                return stream;
-                            } catch (err) {
-                                console.warn('Mic permission needed', err);
-                                return null;
-                            }
-                        }
-
-                        async function recordForSeconds(seconds = 6) {
-                            const stream = await ensureMic();
-                            if (!stream) return null;
-                            const chunks = [];
-                            return new Promise((resolve) => {
-                                const rec = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-                                window.__mediaRecorder = rec;
-                                rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-                                rec.onstop = () => {
-                                    const blob = new Blob(chunks, { type: 'audio/webm' });
-                                    resolve(blob);
-                                };
-                                rec.start();
-                                setTimeout(() => {
-                                    try { rec.stop(); } catch (e) {}
-                                }, Math.max(1000, seconds * 1000));
-                            });
-                        }
-
-                        async function sendUtterance(userId, blob) {
-                            try {
-                                const fd = new FormData();
-                                fd.append('user_id', userId);
-                                fd.append('audio', blob, 'utterance.webm');
-                                const res = await fetch('/api/voice/conversation/audio', { method: 'POST', body: fd });
-                                if (!res.ok) return null;
-                                return await res.json();
-                            } catch { return null; }
-                        }
-
                         async function handleGreetingItem(item) {
                             const userId = String(item.faceId || '');
                             const audioUrl = item.url;
                             if (!audioUrl || !userId) return;
-
-                            // Set current user for wake word listener
-                            window.currentUserId = userId;
 
                             // ⭐ FORCE PLAY GREETING - Multiple methods for maximum reliability
                             console.log('🔊 Playing greeting:', audioUrl);
@@ -2726,9 +2558,6 @@
                             } catch(e) {
                                 console.error('Error in greeting playback:', e);
                             }
-
-                            // Greeting complete - ready for wake word
-                            console.log('👂 Ready for wake word "STARK"');
                         }
 
                         window.__voicePoller = setInterval(async () => {
@@ -2848,16 +2677,11 @@
                     // Clear results
                     document.getElementById('cameraResults').innerHTML = '';
 
-                    // Stop polling for greetings and speech recognition
+                    // Stop polling for greetings
                     if (window.__voicePoller) {
                         clearInterval(window.__voicePoller);
                         window.__voicePoller = null;
                     }
-                    
-                    
-                    // Stop speech recognition
-                    stopListening();
-                    currentUserId = null;
                     
                     showMessage('✅ Camera stopped successfully', 'success');
                 } else {
@@ -3632,106 +3456,7 @@
         
         
         
-        // Smart Conversation Management Functions
-        async function refreshConversationStats() {
-            try {
-                const response = await fetch('/api/conversation/stats');
-                const data = await response.json();
-                
-                if (data.success) {
-                    const stats = data.stats;
-                    const statsHtml = `
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
-                                <h4 style="margin: 0; color: #007bff;">👥 Users Interacted</h4>
-                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #007bff;">${stats.total_users_interacted}</p>
-                            </div>
-                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
-                                <h4 style="margin: 0; color: #28a745;">💬 Total Conversations</h4>
-                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #28a745;">${stats.total_conversations}</p>
-                            </div>
-                            <div style="text-align: center; padding: 15px; background: white; border-radius: 8px; border: 1px solid #ddd;">
-                                <h4 style="margin: 0; color: #ffc107;">🔥 Active (Last Hour)</h4>
-                                <p style="font-size: 2em; margin: 10px 0; font-weight: bold; color: #ffc107;">${stats.active_conversations}</p>
-                            </div>
-                        </div>
-                    `;
-                    document.getElementById('conversationStats').innerHTML = statsHtml;
-                } else {
-                    document.getElementById('conversationStats').innerHTML = '<p style="color: red;">Failed to load conversation statistics</p>';
-                }
-            } catch (error) {
-                console.error('Error refreshing conversation stats:', error);
-                document.getElementById('conversationStats').innerHTML = '<p style="color: red;">Error loading conversation statistics</p>';
-            }
-        }
-        
-        async function testConversation() {
-            const userId = document.getElementById('testUserId').value;
-            const resultsDiv = document.getElementById('testResults');
-            
-            resultsDiv.innerHTML = '<p style="color: #666;">🎤 Generating smart conversation...</p>';
-            
-            try {
-                const response = await fetch('/api/conversation/test', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ user_id: userId })
-                });
-                
-                const data = await response.json();
-                
-                if (data.success) {
-                    const conversation = data.conversation;
-                    resultsDiv.innerHTML = `
-                        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
-                            <h4 style="margin: 0 0 10px 0; color: #007bff;">🤖 Generated Conversation:</h4>
-                            <p style="margin: 0; font-style: italic; font-size: 1.1em; color: #333;">"${conversation}"</p>
-                        </div>
-                        <div style="background: #e8f5e8; padding: 10px; border-radius: 8px; border-left: 4px solid #28a745;">
-                            <p style="margin: 0; color: #155724;"><strong>✅ Success!</strong> Smart conversation generated for User ${userId}</p>
-                        </div>
-                    `;
-                    
-                    // Also test voice synthesis
-                    try {
-                        const voiceResponse = await fetch('/api/voice-greeting', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({ userId: userId, ttsProvider: 'hf' })
-                        });
-                        
-                        const voiceData = await voiceResponse.json();
-                        if (voiceData.success) {
-                            resultsDiv.innerHTML += `
-                                <div style="background: #fff3cd; padding: 10px; border-radius: 8px; border-left: 4px solid #ffc107; margin-top: 10px;">
-                                    <p style="margin: 0; color: #856404;"><strong>🎵 Voice Synthesis:</strong> Audio generated and cached successfully!</p>
-                                </div>
-                            `;
-                        }
-                    } catch (voiceError) {
-                        console.warn('Voice synthesis test failed:', voiceError);
-                    }
-                } else {
-                    resultsDiv.innerHTML = `
-                        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
-                            <p style="margin: 0; color: #721c24;"><strong>❌ Error:</strong> ${data.error}</p>
-                        </div>
-                    `;
-                }
-            } catch (error) {
-                console.error('Error testing conversation:', error);
-                resultsDiv.innerHTML = `
-                    <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
-                        <p style="margin: 0; color: #721c24;"><strong>❌ Error:</strong> Failed to test conversation</p>
-                    </div>
-                `;
-            }
-        }
+        // Conversation management functions removed - system uses one-way greetings only
         
         // Employee form submission
         const employeeFormEl = document.getElementById('employeeForm');

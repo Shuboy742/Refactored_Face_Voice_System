@@ -16,7 +16,7 @@ SLOT_DEFINITIONS = {
     "morning": (6, 12),
     "afternoon": (12, 16),
     "evening": (16, 20),
-    "night": (20, 6),  # wraps around midnight
+    "night": (20, 0),  # 20:00 to 00:00 (midnight)
 }
 
 
@@ -29,6 +29,10 @@ def get_current_slot() -> str:
         return "afternoon"
     if 16 <= hour < 20:
         return "evening"
+    if 20 <= hour < 24:
+        return "night"
+    # Hours 0-6 (midnight to 6 AM) are also considered night
+    # This handles the period after midnight reset until morning starts
     return "night"
 
 
