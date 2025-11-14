@@ -12,6 +12,8 @@
 
 An intelligent visitor experience platform that combines real-time face recognition, smart voice greetings, responsive UI captions, and daily automation. The system uses YOLOv8 for face detection, FaceNet for embeddings, Pinecone for vector search, and Edge TTS for voice synthesis.
 
+**System Type:** **One-Way Greeting System** - The system detects faces, recognizes them, and greets users with personalized voice messages and captions. The system does **not** accept user voice input or support two-way conversation. All communication is one-way: system → user.
+
 **Core Approach:** Modular Service Architecture with Orchestrator Pattern
 
 The system is built on a plug-and-play service architecture where each component (detection, recognition, greeting, TTS) operates independently and communicates through a central orchestrator. This design enables easy maintenance, testing, and future enhancements.
