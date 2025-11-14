@@ -212,8 +212,13 @@ def estimate_caption_duration(text: str) -> float:
     return max(6.0, min(25.0, estimated))
 
 
-def send_caption_event(text: str, caption_type: str = "greeting", duration: float | None = None) -> None:
+def send_caption_event(text: str, caption_type: str = "greeting", duration: float | None = None, audio_path: str | None = None) -> None:
     """Send caption event to SSE clients and update current state."""
+    # ✅ CRITICAL: Validate text is not empty
+    if not text or not text.strip():
+        logger.warning("⚠️ Attempted to send empty caption event, skipping")
+        return
+    
     actual_duration = duration if duration is not None else estimate_caption_duration(text)
     event = {
         "type": caption_type,
@@ -221,9 +226,75 @@ def send_caption_event(text: str, caption_type: str = "greeting", duration: floa
         "timestamp": datetime.now().isoformat(),
         "duration": actual_duration,
     }
+    # Include audio_path if provided (for frontend to load and get real duration)
+    if audio_path:
+        # Convert Path objects to strings
+        if isinstance(audio_path, Path):
+            audio_path = str(audio_path)
+        
+        # Convert to URL path if it's a file path
+        audio_path_str = str(audio_path)
+        
+        # Check if it's already a URL path
+        if audio_path_str.startswith("/outputs/voice/"):
+            event["audio_url"] = audio_path_str
+        elif audio_path_str.startswith("outputs/voice/"):
+            event["audio_url"] = f"/{audio_path_str}"
+        else:
+            # Try to find relative path from current working directory
+            try:
+                path_obj = Path(audio_path_str)
+                if path_obj.exists():
+                    # Try to get relative path
+                    try:
+                        rel_path = path_obj.relative_to(Path.cwd())
+                        # Check if it's in outputs/voice
+                        if str(rel_path).startswith("outputs/voice/"):
+                            event["audio_url"] = f"/{rel_path}"
+                        else:
+                            # Extract just the filename if it's in outputs/voice
+                            if "outputs/voice" in str(rel_path):
+                                # Extract the part after outputs/voice
+                                parts = str(rel_path).split("outputs/voice/", 1)
+                                if len(parts) > 1:
+                                    event["audio_url"] = f"/outputs/voice/{parts[1]}"
+                                else:
+                                    event["audio_url"] = f"/{rel_path}"
+                            else:
+                                event["audio_url"] = f"/{rel_path}"
+                    except ValueError:
+                        # Absolute path - try to extract filename
+                        if "outputs/voice" in audio_path_str:
+                            parts = audio_path_str.split("outputs/voice/", 1)
+                            if len(parts) > 1:
+                                event["audio_url"] = f"/outputs/voice/{parts[1]}"
+                            else:
+                                # Just use the filename
+                                filename = Path(audio_path_str).name
+                                event["audio_url"] = f"/outputs/voice/{filename}"
+                        else:
+                            # Fallback: just use the filename
+                            filename = Path(audio_path_str).name
+                            event["audio_url"] = f"/outputs/voice/{filename}"
+                else:
+                    # File doesn't exist yet, but try to construct URL from path
+                    if "outputs/voice" in audio_path_str:
+                        parts = audio_path_str.split("outputs/voice/", 1)
+                        if len(parts) > 1:
+                            event["audio_url"] = f"/outputs/voice/{parts[1]}"
+                        else:
+                            filename = Path(audio_path_str).name
+                            event["audio_url"] = f"/outputs/voice/{filename}"
+                    else:
+                        filename = Path(audio_path_str).name
+                        event["audio_url"] = f"/outputs/voice/{filename}"
+            except Exception as e:
+                logger.warning(f"Error converting audio_path to URL: {e}, using filename only")
+                filename = Path(audio_path_str).name
+                event["audio_url"] = f"/outputs/voice/{filename}"
     current_caption.update(event)
     caption_queue.put(event)
-    logger.info("📢 Caption event: %s (%.1fs)", text, actual_duration)
+    logger.info("📢 Caption event: %s (%.1fs)%s", text, actual_duration, f" [audio: {audio_path}]" if audio_path else "")
 
 
 def clear_caption_event() -> None:
@@ -247,14 +318,34 @@ def play_captioned_audio(
     play_audio: bool = True,
 ) -> None:
     """Show caption immediately, generate (or reuse) audio asynchronously, then clear."""
+    
+    # ✅ CRITICAL: Validate text is not empty before sending
+    if not text or not text.strip():
+        logger.error("❌ Cannot send caption: text is empty or None")
+        return
 
-    display_duration = audio_duration if audio_duration is not None else estimate_caption_duration(text)
-    send_caption_event(text, caption_type=caption_type, duration=display_duration)
+    # ✅ CRITICAL: Calculate display duration - use audio_duration if valid, otherwise estimate
+    # If audio_duration is None, 0, or negative, use estimate instead
+    if audio_duration is not None and audio_duration > 0:
+        display_duration = audio_duration
+    else:
+        display_duration = estimate_caption_duration(text)
+    
+    # ✅ CRITICAL: Ensure minimum duration to prevent immediate clearing
+    MIN_DISPLAY_DURATION = 5.0  # Minimum 5 seconds
+    display_duration = max(display_duration, MIN_DISPLAY_DURATION)
+    
+    logger.debug("📢 Sending caption event: type=%s, text_length=%d, duration=%.1fs", caption_type, len(text), display_duration)
+    send_caption_event(text, caption_type=caption_type, duration=display_duration, audio_path=audio_path)
 
     if not VOICE_ENABLED or not play_audio:
-        timer = threading.Timer(display_duration, clear_caption_event)
-        timer.daemon = True
-        timer.start()
+        # ✅ CRITICAL: Only set timer if duration is valid (should always be >= MIN_DISPLAY_DURATION now)
+        if display_duration > 0:
+            timer = threading.Timer(display_duration, clear_caption_event)
+            timer.daemon = True
+            timer.start()
+        else:
+            logger.warning("⚠️ Invalid display_duration (%s), not setting clear timer", display_duration)
         return
 
     def _render_and_play() -> None:
@@ -264,6 +355,15 @@ def play_captioned_audio(
                 audio_result = tts_service.synthesize(text, play_audio=False)
                 if audio_result.get("success"):
                     path = audio_result.get("audio_path")
+                    # ✅ Send update event with audio_path and real duration when audio is generated
+                    real_duration = audio_result.get("audio_duration")
+                    if path and real_duration:
+                        send_caption_event(
+                            text,
+                            caption_type=caption_type,
+                            duration=real_duration,
+                            audio_path=path
+                        )
             if path and tts_service:
                 tts_service.play_audio(path, blocking=True)
         except Exception as exc:  # noqa: BLE001
@@ -294,7 +394,11 @@ except Exception:
 
 def trigger_voice_greeting_known(name: str, visitor_id: str | None = None, confidence: float | None = None):
     """Greet a known employee respecting time-slot limits."""
+    global camera_active
     try:
+        if not camera_active:
+            logger.debug("Camera inactive; skipping known greeting")
+            return
         if not VOICE_ENABLED or not system_orchestrator:
             logger.debug("Voice system disabled or orchestrator unavailable; skipping known greeting")
             return
@@ -312,10 +416,17 @@ def trigger_voice_greeting_known(name: str, visitor_id: str | None = None, confi
 
         decision = result.get("decision", {})
         greeting_text = result.get("greeting_text") or tts_service.generate_employee_greeting(name.split()[0] if name else "there")
+        
+        # ✅ CRITICAL: Ensure greeting_text is not empty
+        if not greeting_text or not greeting_text.strip():
+            logger.warning("⚠️ Empty greeting text for employee %s, using fallback", name)
+            greeting_text = f"Hello, {name.split()[0] if name else 'there'}!"
+        
         logger.info(
-            "🎤 Greeting employee %s | Time slot: %s",
+            "🎤 Greeting employee %s | Time slot: %s | Text: %s",
             name,
             decision.get("time_slot"),
+            greeting_text[:50] + "..." if len(greeting_text) > 50 else greeting_text,
         )
         play_captioned_audio(
             greeting_text,
@@ -331,7 +442,11 @@ def trigger_voice_greeting_known(name: str, visitor_id: str | None = None, confi
 
 def trigger_voice_greeting_unknown(detection_id: str, confidence: float | None = None) -> bool:
     """Greet an unknown visitor once per time slot after confirmation delay."""
+    global camera_active
     try:
+        if not camera_active:
+            logger.debug("Camera inactive; skipping unknown greeting")
+            return False
         if not VOICE_ENABLED or not system_orchestrator:
             logger.debug("Voice system disabled or orchestrator unavailable; skipping unknown greeting")
             return False
@@ -343,10 +458,17 @@ def trigger_voice_greeting_unknown(detection_id: str, confidence: float | None =
 
         decision = result.get("decision", {})
         greeting_text = result.get("greeting_text") or tts_service.generate_visitor_greeting()
+        
+        # ✅ CRITICAL: Ensure greeting_text is not empty
+        if not greeting_text or not greeting_text.strip():
+            logger.warning("⚠️ Empty greeting text for unknown visitor %s, using fallback", detection_id)
+            greeting_text = "Welcome! How may I help you today?"
+        
         logger.info(
-            "🎤 Greeting unknown visitor %s | Time slot: %s",
+            "🎤 Greeting unknown visitor %s | Time slot: %s | Text: %s",
             detection_id,
             decision.get("time_slot"),
+            greeting_text[:50] + "..." if len(greeting_text) > 50 else greeting_text,
         )
         play_captioned_audio(
             greeting_text,
@@ -1727,8 +1849,8 @@ def camera_stream():
         
         finally:
             if camera_cap:
-                    camera_cap.release()
-                    camera_cap = None
+                camera_cap.release()
+                camera_cap = None
             logger.info("Camera stream ended")
     return Response(generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
@@ -2660,6 +2782,59 @@ def output_file(filename):
 
 # Voice greeting and serving endpoints removed
 # Note: /outputs/voice directory is preserved for future use
+
+@app.route('/outputs/voice/<path:filename>')
+def serve_voice_file(filename):
+    """Serve audio files from outputs/voice directory (handles date subdirectories)."""
+    from pathlib import Path
+    import os
+    
+    # Build the full path to the voice file
+    # filename can be: "tts_20251114_132352_429593.mp3" or "2025-11-14/tts_20251114_132352_429593.mp3"
+    voice_dir = Path('outputs/voice')
+    file_path = voice_dir / filename
+    
+    # If file doesn't exist directly, try to find it in date subdirectories
+    if not file_path.exists():
+        # Try to find the file in any date subdirectory
+        for date_dir in voice_dir.iterdir():
+            if date_dir.is_dir():
+                potential_path = date_dir / filename
+                if potential_path.exists():
+                    file_path = potential_path
+                    # Update filename to include date subdirectory for send_from_directory
+                    filename = f"{date_dir.name}/{filename}"
+                    break
+        else:
+            # File not found even in subdirectories
+            logger.warning(f"Voice file not found: {filename} in {voice_dir}")
+            return jsonify({'error': 'File not found'}), 404
+    
+    # Determine content type based on file extension
+    ext = file_path.suffix.lower()
+    content_types = {
+        '.mp3': 'audio/mpeg',
+        '.wav': 'audio/wav',
+        '.ogg': 'audio/ogg',
+        '.m4a': 'audio/mp4',
+    }
+    content_type = content_types.get(ext, 'application/octet-stream')
+    
+    # If filename includes date subdirectory, serve from parent directory
+    if '/' in filename:
+        # Extract the directory and filename
+        parts = filename.split('/', 1)
+        subdir = parts[0]
+        actual_filename = parts[1]
+        response = send_from_directory(str(voice_dir / subdir), actual_filename)
+    else:
+        # Serve directly from voice_dir
+        response = send_from_directory(str(voice_dir), filename)
+    
+    response.headers['Content-Type'] = content_type
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['Accept-Ranges'] = 'bytes'
+    return response
 
 @app.route('/api/download/<filename>')
 def download_file(filename):
@@ -3695,6 +3870,30 @@ def test_visitor_greeting():
         return jsonify({"status": "error", "message": "Failed to generate audio"}), 500
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route('/api/tts/status', methods=['GET'])
+def get_tts_status():
+    """Check TTS provider status and order."""
+    try:
+        providers_status = []
+        for idx, provider in enumerate(tts_service.providers):
+            providers_status.append({
+                'name': getattr(provider, 'name', 'unknown'),
+                'available': getattr(provider, 'is_available', lambda: True)(),
+                'order': idx + 1,
+                'is_primary': idx == 0,
+            })
+        
+        return jsonify({
+            'success': True,
+            'primary_provider': providers_status[0]['name'] if providers_status else None,
+            'providers': providers_status,
+            'total_providers': len(providers_status),
+            'edge_tts_voice': os.getenv('EDGE_TTS_VOICE', 'en-IN-NeerjaNeural'),
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/api/captions/current', methods=['GET'])

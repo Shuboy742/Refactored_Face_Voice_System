@@ -65,7 +65,7 @@ class TTSService:
             provider_name = provider_name.lower()
             if provider_name == "edge_tts":
                 provider = EdgeTTSProvider(
-                    voice=os.getenv("EDGE_TTS_VOICE", "en-US-JennyNeural"),
+                    voice=os.getenv("EDGE_TTS_VOICE", "en-IN-NeerjaNeural"),
                     rate=os.getenv("EDGE_TTS_RATE"),
                     volume=os.getenv("EDGE_TTS_VOLUME"),
                 )
@@ -75,13 +75,18 @@ class TTSService:
                 return provider if provider.is_available() else None
             return None
 
-        for name in {primary, fallback}:
+        # ✅ CRITICAL: Add primary FIRST, then fallback to guarantee order
+        # This ensures Edge TTS is always tried before gTTS
+        for name in [primary, fallback]:
             provider = build(name)
             if provider and provider not in self.providers:
                 self.providers.append(provider)
+                logger.info("✅ Registered TTS provider: %s (order: %d)", name, len(self.providers))
 
         if not self.providers:
             logger.warning("No TTS providers available; audio synthesis will be disabled")
+        else:
+            logger.info("🎙️ TTS provider order: %s", [p.name for p in self.providers])
 
     # ------------------------------------------------------------------
     # Public helpers
@@ -125,18 +130,29 @@ class TTSService:
 
         output_path = self._build_output_path(filename)
 
-        for provider in self.providers:
-            if provider.synthesize(text, output_path):
-                duration = self._estimate_duration(output_path, text)
-                if play_audio:
-                    self.play_audio(str(output_path), blocking=True)
-                return {
-                    "success": True,
-                    "provider": getattr(provider, "name", "unknown"),
-                    "audio_path": str(output_path),
-                    "audio_duration": duration,
-                }
+        # Try providers in order (Edge TTS first, then gTTS)
+        for idx, provider in enumerate(self.providers):
+            provider_name = getattr(provider, "name", "unknown")
+            logger.info("🎙️ Attempting synthesis with provider #%d: %s", idx + 1, provider_name)
+            try:
+                if provider.synthesize(text, output_path):
+                    duration = self._estimate_duration(output_path, text)
+                    logger.info("✅ Synthesis succeeded with: %s (duration: %.2fs)", provider_name, duration)
+                    if play_audio:
+                        self.play_audio(str(output_path), blocking=True)
+                    return {
+                        "success": True,
+                        "provider": provider_name,
+                        "audio_path": str(output_path),
+                        "audio_duration": duration,
+                    }
+                else:
+                    logger.warning("⚠️ Synthesis failed with %s, trying next provider", provider_name)
+            except Exception as e:
+                logger.error("❌ Provider %s error: %s, trying next provider", provider_name, e)
+                continue
 
+        logger.error("❌ All TTS providers failed!")
         return {
             "success": False,
             "message": "All TTS providers failed",

@@ -703,6 +703,8 @@
         
         .speech-bubble {
             position: relative;
+            z-index: 25;
+            pointer-events: none;
             background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(240,248,255,0.95));
             padding: 20px 30px;
             border-radius: 20px;
@@ -710,10 +712,17 @@
                 0 10px 30px rgba(0,0,0,0.3),
                 0 0 20px rgba(0, 150, 255, 0.2),
                 inset 0 1px 0 rgba(255,255,255,0.8);
-            max-width: 400px;
+            max-width: 90%;
+            width: 600px;
+            max-height: 80vh;
             animation: bubbleFloat 2s ease-in-out infinite;
             border: 1px solid rgba(0, 150, 255, 0.3);
             backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            overflow: visible;
         }
         
         @keyframes bubbleFloat {
@@ -726,8 +735,37 @@
             color: #1a1a2e;
             font-weight: 600;
             text-align: center;
-            line-height: 1.4;
+            line-height: 1.6;
             text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+            max-height: 60vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 10px;
+            width: 100%;
+            /* Smooth scrollbar styling */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0,0,0,0.3) transparent;
+        }
+        
+        .speech-text::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .speech-text::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+        
+        .speech-text::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+        
+        .speech-text::-webkit-scrollbar-thumb:hover {
+            background: rgba(0,0,0,0.5);
         }
         
         .speech-tail {
@@ -1300,6 +1338,23 @@
             .header { padding: 20px 14px; }
             .brand-logo { height: 90px; }
             .header h1 { font-size: 2.1em; }
+            
+            .speech-bubble {
+                width: 95% !important;
+                max-width: 95% !important;
+            }
+            
+            .speech-text {
+                font-size: 16px !important;
+                padding: 15px !important;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .speech-text {
+                font-size: 14px !important;
+                padding: 10px !important;
+            }
         }
         
     </style>
@@ -1699,6 +1754,7 @@
 
         const DEFAULT_SPEECH_TEXT = "Namaste! I'm Jarvis, your AI assistant. Let me recognize you... 👋";
         let speechResetTimer = null;
+        let lastCaptionShowTime = 0; // Track when caption was last shown
         
         // Function to display selected images dynamically
         function displaySelectedImages() {
@@ -2874,11 +2930,32 @@
         }
         
         function updateSpeechBubble(message) {
+            const speechBubble = document.getElementById('speechBubble');
             const speechText = document.getElementById('speechText');
             const screenText = document.getElementById('screenText');
-            if (speechText) {
-                speechText.textContent = message;
+            
+            if (!speechBubble || !speechText) {
+                console.error('❌ Speech bubble elements not found!', {
+                    speechBubble: !!speechBubble,
+                    speechText: !!speechText
+                });
+                return;
             }
+            
+            // ✅ CRITICAL: Force visibility with all methods
+            speechBubble.style.display = 'flex';
+            speechBubble.style.visibility = 'visible';
+            speechBubble.style.opacity = '1';
+            speechBubble.style.zIndex = '9999';
+            
+            // Set text
+            speechText.textContent = message;
+            
+            // Force browser reflow to ensure styles are applied
+            speechBubble.offsetHeight;
+            
+            console.log('✅ Speech bubble updated:', message.substring(0, 50) + '...');
+            
             if (screenText) {
                 // Update screen with short status
                 if (message.includes('recognize')) screenText.textContent = 'SCAN';
@@ -2893,17 +2970,74 @@
                 clearTimeout(speechResetTimer);
                 speechResetTimer = null;
             }
+            
+            // Reset scroll position
+            const speechText = document.getElementById('speechText');
+            if (speechText) {
+                speechText.scrollTop = 0;
+            }
+            
             updateSpeechBubble(DEFAULT_SPEECH_TEXT);
         }
 
         function showTemporarySpeech(message, durationSeconds = 6) {
             if (!message) return;
+            
+            // ✅ Track when caption is shown
+            lastCaptionShowTime = Date.now();
+            
+            const textLength = message.length;
+            console.log(`🎤 Showing caption: "${message.substring(0, 50)}..." (length: ${textLength} chars, backend duration: ${durationSeconds}s)`);
+            
             updateSpeechBubble(message);
+            
             if (speechResetTimer) {
                 clearTimeout(speechResetTimer);
+                speechResetTimer = null;
             }
-            const durationMs = durationSeconds > 100 ? durationSeconds : durationSeconds * 1000;
+            
+            // ✅ Calculate smart duration based on text length
+            const MIN_DISPLAY_DURATION = 5.0;   // Minimum 5 seconds
+            const MAX_DISPLAY_DURATION = 30.0;  // Maximum 30 seconds for long unknown greetings
+            
+            let actualDuration = durationSeconds;
+            
+            // If duration is 0 or very short, calculate from text
+            if (actualDuration <= 1) {
+                const wordCount = message.split(/\s+/).length;
+                const estimatedReadTime = (wordCount / 3.5) + 3; // ~3.5 words/second + 3s buffer
+                actualDuration = Math.max(MIN_DISPLAY_DURATION, estimatedReadTime);
+                console.warn(`⚠️ Backend sent duration=${durationSeconds}s, calculated ${estimatedReadTime.toFixed(1)}s based on ${wordCount} words`);
+            }
+            
+            // For very long text (unknown visitors), ensure sufficient time
+            if (textLength > 150) {
+                actualDuration = Math.max(actualDuration, 15.0);  // Minimum 15s for long text
+                console.log(`📏 Long caption detected (${textLength} chars), ensuring minimum 15s duration`);
+            }
+            
+            // Cap at maximum
+            actualDuration = Math.min(actualDuration, MAX_DISPLAY_DURATION);
+            
+            console.log(`✅ Final caption duration: ${actualDuration.toFixed(1)}s`);
+            
+            // Auto-scroll for long text
+            const speechText = document.getElementById('speechText');
+            if (speechText && textLength > 100) {
+                setTimeout(() => {
+                    if (speechText.scrollHeight > speechText.clientHeight) {
+                        console.log('📜 Auto-scrolling long caption');
+                        speechText.scrollTo({
+                            top: speechText.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                }, 2000);
+            }
+            
+            const durationMs = actualDuration * 1000;
             speechResetTimer = setTimeout(() => {
+                console.log(`⏰ Caption timeout reached (${actualDuration.toFixed(1)}s), hiding bubble`);
                 resetSpeechBubble();
                 speechResetTimer = null;
             }, durationMs);
@@ -2913,55 +3047,235 @@
         let captionEventSource = null;
 
         function initCaptionStream() {
+            console.log('🔗 Initializing caption stream...');
+            
+            // Verify DOM elements exist
+            const speechBubble = document.getElementById('speechBubble');
+            const speechText = document.getElementById('speechText');
+            
+            if (!speechBubble || !speechText) {
+                console.error('❌ CRITICAL: Speech bubble DOM elements missing!');
+                console.error('Missing elements:', {
+                    speechBubble: !!speechBubble,
+                    speechText: !!speechText
+                });
+                return;
+            }
+            
             if (captionEventSource) {
                 captionEventSource.close();
+                captionEventSource = null;
             }
 
-            captionEventSource = new EventSource('/api/captions/stream');
+            try {
+                captionEventSource = new EventSource('/api/captions/stream');
 
-            captionEventSource.onopen = function () {
-                console.log('✅ Caption stream connected');
-                fetch('/api/captions/current')
-                    .then(resp => resp.ok ? resp.json() : null)
-                    .then(data => {
-                        if (data && data.text) {
-                            const duration = typeof data.duration === 'number' ? data.duration : 8;
-                            showTemporarySpeech(data.text, duration);
+                captionEventSource.onopen = function () {
+                    console.log('✅ Caption stream connected successfully');
+                    fetch('/api/captions/current')
+                        .then(resp => resp.ok ? resp.json() : null)
+                        .then(data => {
+                            if (data && data.text) {
+                                const duration = typeof data.duration === 'number' ? data.duration : 8;
+                                console.log('📥 Syncing existing caption:', data.text);
+                                showTemporarySpeech(data.text, duration);
+                            }
+                        })
+                        .catch(err => console.warn('⚠️ Caption sync failed:', err));
+                };
+
+                captionEventSource.onmessage = function (event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('📨 Caption event received:', data);
+
+                        if (data.type === 'connected') {
+                            console.log('👋 Caption stream handshake complete');
+                            return;
                         }
-                    })
-                    .catch(err => console.warn('Caption sync failed:', err));
-            };
+                        
+                        // ✅ CRITICAL: Log all caption events for debugging
+                        if (data.type === 'clear') {
+                            console.log('🧹 Clear event received', {
+                                lastCaptionShowTime: lastCaptionShowTime,
+                                timeSinceLastShow: lastCaptionShowTime > 0 ? (Date.now() - lastCaptionShowTime) : 'never shown'
+                            });
+                        }
 
-            captionEventSource.onmessage = function (event) {
-                try {
-                    const data = JSON.parse(event.data);
-
-                    if (data.type === 'connected') {
-                        return;
+                        if (data.type === 'caption' || data.type === 'greeting' || data.type === 'employee' || data.type === 'unknown' || data.type === 'test') {
+                            const text = data.text || '';
+                            let duration = typeof data.duration === 'number' ? data.duration : 8;
+                            const audioUrl = data.audio_url || null;
+                            
+                            // ✅ CRITICAL: Log caption text events for debugging
+                            console.log(`📝 Caption text event received:`, {
+                                type: data.type,
+                                textLength: text.length,
+                                textPreview: text.substring(0, 50) + (text.length > 50 ? '...' : ''),
+                                duration: duration,
+                                audioUrl: audioUrl
+                            });
+                            
+                            // ✅ CRITICAL: Ensure text is not empty
+                            if (!text || text.trim().length === 0) {
+                                console.warn('⚠️ Caption event has empty text, ignoring');
+                                return;
+                            }
+                            
+                            // ✅ CRITICAL FIX: If duration is 0 or very short, get REAL duration from audio
+                            if (duration <= 1 && text.length > 0) {
+                                console.warn(`⚠️ Backend sent duration=${duration}s, fetching real audio duration...`);
+                                
+                                // Show caption immediately with calculated duration (for instant feedback)
+                                const wordCount = text.split(/\s+/).length;
+                                const estimatedDuration = Math.max(5.0, (wordCount / 3.5) + 3);
+                                showTemporarySpeech(text, estimatedDuration);
+                                
+                                // Try to get real duration from audio_url (if provided) or fetch from API
+                                const getRealDuration = (url) => {
+                                    if (!url) return null;
+                                    
+                                    return new Promise((resolve) => {
+                                        const audioTest = new Audio(url);
+                                        
+                                        // Set up timeout
+                                        const metadataTimeout = setTimeout(() => {
+                                            console.warn('⏱️ Audio metadata timeout after 3s');
+                                            resolve(null);
+                                        }, 3000);
+                                        
+                                        audioTest.addEventListener('loadedmetadata', () => {
+                                            clearTimeout(metadataTimeout);
+                                            const realDuration = audioTest.duration;
+                                            
+                                            if (realDuration && realDuration > 0 && !isNaN(realDuration)) {
+                                                console.log(`✅ Real audio duration: ${realDuration.toFixed(1)}s`);
+                                                resolve(realDuration);
+                                            } else {
+                                                console.warn('⚠️ Invalid audio duration:', realDuration);
+                                                resolve(null);
+                                            }
+                                        }, { once: true });
+                                        
+                                        audioTest.addEventListener('error', () => {
+                                            clearTimeout(metadataTimeout);
+                                            console.warn('❌ Could not load audio metadata');
+                                            resolve(null);
+                                        }, { once: true });
+                                        
+                                        // Trigger metadata load
+                                        audioTest.load();
+                                    });
+                                };
+                                
+                                // Try audio_url first (from caption event), then fallback to API
+                                if (audioUrl) {
+                                    console.log(`🎵 Using audio_url from caption event: ${audioUrl}`);
+                                    getRealDuration(audioUrl).then(realDuration => {
+                                        if (realDuration && realDuration > 0) {
+                                            // Update the existing caption with real duration
+                                            if (speechResetTimer) {
+                                                clearTimeout(speechResetTimer);
+                                                speechResetTimer = null;
+                                            }
+                                            
+                                            const actualDuration = Math.max(realDuration, 5.0);
+                                            const durationMs = actualDuration * 1000;
+                                            
+                                            console.log(`🔄 Updating caption duration to ${actualDuration.toFixed(1)}s to match audio`);
+                                            
+                                            speechResetTimer = setTimeout(() => {
+                                                console.log(`⏰ Caption timeout reached (${actualDuration.toFixed(1)}s), hiding bubble`);
+                                                resetSpeechBubble();
+                                                speechResetTimer = null;
+                                            }, durationMs);
+                                        }
+                                    });
+                                } else {
+                                    // Fallback: Try to fetch from API (legacy method)
+                                    console.log('📡 No audio_url in event, trying API fallback...');
+                                    fetch('/api/voice-greetings/latest')
+                                        .then(resp => resp.json())
+                                        .then(greetingData => {
+                                            if (greetingData && greetingData.items && greetingData.items.length > 0) {
+                                                const latestGreeting = greetingData.items[0];
+                                                if (latestGreeting.url) {
+                                                    return getRealDuration(latestGreeting.url);
+                                                }
+                                            }
+                                            return null;
+                                        })
+                                        .then(realDuration => {
+                                            if (realDuration && realDuration > 0) {
+                                                // Update the existing caption with real duration
+                                                if (speechResetTimer) {
+                                                    clearTimeout(speechResetTimer);
+                                                    speechResetTimer = null;
+                                                }
+                                                
+                                                const actualDuration = Math.max(realDuration, 5.0);
+                                                const durationMs = actualDuration * 1000;
+                                                
+                                                console.log(`🔄 Updating caption duration to ${actualDuration.toFixed(1)}s to match audio`);
+                                                
+                                                speechResetTimer = setTimeout(() => {
+                                                    console.log(`⏰ Caption timeout reached (${actualDuration.toFixed(1)}s), hiding bubble`);
+                                                    resetSpeechBubble();
+                                                    speechResetTimer = null;
+                                                }, durationMs);
+                                            }
+                                        })
+                                        .catch((err) => {
+                                            console.warn('❌ Failed to fetch greeting data:', err);
+                                        });
+                                }
+                            } else {
+                                // Duration is valid, use it
+                                if (text.length > 0) {
+                                    showTemporarySpeech(text, duration);
+                                }
+                            }
+                        } else if (data.type === 'clear') {
+                            // ✅ CRITICAL: Only clear if a caption was actually shown
+                            if (lastCaptionShowTime === 0) {
+                                console.log('⏭️ Ignoring clear event - no caption was ever displayed');
+                                return; // Don't clear if no caption was shown
+                            }
+                            
+                            const now = Date.now();
+                            const timeSinceLastShow = now - lastCaptionShowTime;
+                            const MIN_DISPLAY_TIME = 3000; // 3 seconds minimum
+                            
+                            if (timeSinceLastShow < MIN_DISPLAY_TIME) {
+                                console.log(`⏭️ Ignoring premature clear event (${timeSinceLastShow}ms < ${MIN_DISPLAY_TIME}ms)`);
+                                // Delay the clear until minimum time has passed
+                                setTimeout(() => {
+                                    resetSpeechBubble();
+                                }, MIN_DISPLAY_TIME - timeSinceLastShow);
+                            } else {
+                                console.log(`🧹 Clearing caption (displayed for ${(timeSinceLastShow / 1000).toFixed(1)}s)`);
+                                resetSpeechBubble();
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Caption stream error:', err);
                     }
+                };
 
-                    if (data.type === 'caption' || data.type === 'greeting' || data.type === 'employee' || data.type === 'unknown' || data.type === 'test') {
-                        const duration = typeof data.duration === 'number' ? data.duration : 8;
-                        showTemporarySpeech(data.text, duration);
-                    } else if (data.type === 'clear') {
-                        resetSpeechBubble();
+                captionEventSource.onerror = function (error) {
+                    console.error('❌ Caption stream disconnected:', error);
+                    if (captionEventSource) {
+                        captionEventSource.close();
+                        captionEventSource = null;
                     }
-                } catch (err) {
-                    console.error('Caption stream error:', err);
-                }
-            };
-
-            captionEventSource.onerror = function (error) {
-                console.error('❌ Caption stream disconnected:', error);
-                if (captionEventSource) {
-                    captionEventSource.close();
-                    captionEventSource = null;
-                }
-                setTimeout(() => {
-                    console.log('🔄 Reconnecting caption stream...');
-                    initCaptionStream();
-                }, 5000);
-            };
+                    setTimeout(() => {
+                        console.log('🔄 Reconnecting caption stream...');
+                        initCaptionStream();
+                    }, 5000);
+                };
+            } catch (err) {
+                console.error('❌ Fatal error initializing caption stream:', err);
+            }
         }
 
         function animateAgentGreeting() {
