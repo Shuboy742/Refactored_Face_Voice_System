@@ -264,6 +264,7 @@ EdgeTTSNeerja_FaceYOLO_System/
 ├── requirements.txt
 └── README.md
 ```
+
 Legacy helpers `visitor_tracker.py` and `voice_service.py` remain for reference but are no longer used by the running application.
 
 ---
@@ -330,6 +331,30 @@ The script will:
   python3 -m examples.standalone_tts "Hello, welcome to Stark Digital" --voice en-IN-NeerjaNeural --play
   ```
 - Ensure `EDGE_TTS_VOICE` is set in the shell before launching `python3 app.py`.
+- If Edge fails with 403 / "No audio received":
+  1. Upgrade the Edge TTS package in your virtualenv:
+     ```bash
+     source venv/bin/activate
+     pip install --upgrade edge-tts
+     ```
+  2. Export Neerja as the default voice **in the same shell** (or add it to `.env`):
+     ```bash
+     export EDGE_TTS_VOICE=en-IN-NeerjaNeural
+     ```
+     If you use `.env`, load it before starting the app:
+     ```bash
+     export $(grep -v '^#' .env | xargs)
+     ```
+  3. Optionally verify with the helper once more:
+     ```bash
+     python3 -m examples.standalone_tts "Hello, welcome to Stark Digital" --play
+     ```
+     You should see `Provider     : edge_tts` in the output.
+  4. Restart the Flask app from that same shell:
+     ```bash
+     python3 app.py
+     ```
+- After these steps, every greeting in the live system will synthesize with Edge TTS (Neerja) unless Microsoft’s service is unreachable (in which case the gTTS fallback kicks in).
 - Check `outputs/voice/` for fresh MP3s after each greeting.
 
 ### SSE captions not showing
