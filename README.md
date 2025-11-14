@@ -48,9 +48,13 @@ This system combines YOLOv8 face detection, FaceNet embeddings, Pinecone search,
 
 ### Voice & Captions
 
-- Edge TTS (primary) with gTTS fallback.
+- Edge TTS (primary) with gTTS fallback - provider order ensures Edge TTS is always tried first.
 - Greeting text broadcasted to SSE caption stream before playback.
-- Captions auto-hide after audio duration (min 5s, max 25s).
+- Captions auto-hide after audio duration with intelligent syncing:
+  - Minimum 5 seconds display duration (prevents premature clearing).
+  - Maximum 30 seconds for very long captions.
+  - Real-time audio duration fetched from audio file metadata for precise syncing.
+  - Caption duration automatically adjusts based on text length and actual audio playback time.
 - Voice response-time card shows optimisation impact (e.g., `3.4s → 1.1s`).
 
 ### Smart Greeting Logic
@@ -361,6 +365,9 @@ The script will:
 
 - Browser should keep `/api/captions/stream` open (no ad-block).
 - Open developer tools → Console for SSE errors.
+- Captions now include `audio_url` in events for automatic duration syncing.
+- If captions appear but clear too quickly, check backend logs for duration calculation (should be ≥5 seconds).
+- Long captions (>150 chars) automatically get extended display time (up to 20 seconds).
 
 ---
 
