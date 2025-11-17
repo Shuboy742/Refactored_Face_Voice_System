@@ -5,6 +5,7 @@
 **Document Version:** 1.0
 **Date:** November 14, 2025
 **Status:** Fully Refactored - Modular Architecture Complete
+**Demo Video:** https://drive.google.com/file/d/1FRf_mkeruNz-oEl-wLqRiPapQHdUBSFz/view?usp=sharing
 
 ---
 
